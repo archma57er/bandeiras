@@ -89,8 +89,15 @@ function iniciarNevoa() {
   mapa.createPane('nevoa');
   const pane = mapa.getPane('nevoa'); pane.style.zIndex = 390; pane.style.pointerEvents = 'none';
   nevoaCanvas = L.DomUtil.create('canvas', '', pane); nevoaPeq = document.createElement('canvas');
-  mapa.on('moveend zoomend resize viewreset', desenharNevoa);
-  mapa.on('zoomstart', () => { nevoaCanvas.style.visibility = 'hidden'; });
+  // redesenha quando o mapa pára (e outra vez logo a seguir: no fim de um zoom o Leaflet ainda acerta a posição)
+  mapa.on('moveend zoomend resize viewreset', () => { desenharNevoa(); setTimeout(desenharNevoa, 60); });
+  // durante a animação do zoom, a névoa estica junto com o mapa (como as camadas do próprio Leaflet)
+  mapa.on('zoomanim', e => {
+    const s = mapa.getZoomScale(e.zoom), tam = mapa.getSize();
+    const off = mapa._latLngToNewLayerPoint(mapa.containerPointToLatLng([-tam.x / 2, -tam.y / 2]), e.zoom, e.center);
+    L.DomUtil.setTransform(nevoaCanvas, off, s);
+  });
+  nevoaCanvas.classList.add('leaflet-zoom-animated');
   if (!P.nevoa) semearNevoa();
   revelarSempre(); desenharNevoa(); verPins();
   setInterval(desenharNevoa, 60000);   // a névoa branca vai crescendo
@@ -100,9 +107,33 @@ function nevoaMudou() {
   nevoaPendente = true;
   setTimeout(() => { nevoaPendente = false; desenharNevoa(); verPins(); }, 500);
 }
+// ---- Nuvens: uma textura de "ruído" (fBm) que se repete, presa ao mapa (anda com ele) ----
+const RUIDO_T = 256;
+const RUIDO = (() => {
+  const v = new Float32Array(RUIDO_T * RUIDO_T), rnd = (() => { let s = 1234567; return () => (s = Math.imul(s ^ (s >>> 15), 2246822519) + 374761393 >>> 0) / 4294967296; })();
+  let soma = 0;
+  for (const [g, peso] of [[4, .5], [8, .25], [16, .14], [32, .07], [64, .04]]) {
+    const rede = Array.from({ length: g * g }, rnd), passo = RUIDO_T / g;
+    for (let y = 0; y < RUIDO_T; y++) for (let x = 0; x < RUIDO_T; x++) {
+      const gx = x / passo, gy = y / passo, x0 = Math.floor(gx), y0 = Math.floor(gy);
+      const fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const q = (a, b) => rede[(b % g) * g + (a % g)];
+      const top = q(x0, y0) + (q(x0 + 1, y0) - q(x0, y0)) * sx, bot = q(x0, y0 + 1) + (q(x0 + 1, y0 + 1) - q(x0, y0 + 1)) * sx;
+      v[y * RUIDO_T + x] += (top + (bot - top) * sy) * peso;
+    }
+    soma += peso;
+  }
+  let mn = 1, mx = 0; for (let i = 0; i < v.length; i++) { v[i] /= soma; mn = Math.min(mn, v[i]); mx = Math.max(mx, v[i]); }
+  for (let i = 0; i < v.length; i++) v[i] = (v[i] - mn) / (mx - mn);   // de 0 a 1
+  return v;
+})();
+// Desenha-se numa imagem mais pequena (1/3), píxel a píxel, e estica-se para o ecrã (as nuvens são macias).
+// A máscara (o que já viste e há quanto tempo) decide onde há nuvem; o ruído faz as margens fofas e irregulares,
+// os tufos mais claros e a sombra de cada tufo (luz de cima à esquerda).
+let nevoaBuf = null;
 function desenharNevoa() {
   if (!nevoaCanvas || !mapa || !mapa._loaded) return;
-  const tam = mapa.getSize(), W = tam.x * 2, H = tam.y * 2;   // o dobro do ecrã: ao arrastar o mapa não se vê a margem
+  const tam = mapa.getSize(), W = tam.x * 2, H = tam.y * 2, S = 3;   // o dobro do ecrã: ao arrastar o mapa não se vê a margem
   L.DomUtil.setPosition(nevoaCanvas, mapa.containerPointToLayerPoint([-tam.x / 2, -tam.y / 2]));
   if (nevoaCanvas.width !== W || nevoaCanvas.height !== H) { nevoaCanvas.width = W; nevoaCanvas.height = H; nevoaCanvas.style.width = W + 'px'; nevoaCanvas.style.height = H + 'px'; }
   nevoaCanvas.style.visibility = '';
@@ -110,21 +141,54 @@ function desenharNevoa() {
   const nw = mapa.containerPointToLatLng([-tam.x / 2, -tam.y / 2]), se = mapa.containerPointToLatLng([tam.x * 1.5, tam.y * 1.5]);
   const [i0, j0] = celulaDe(se.lat, nw.lng), [i1, j1] = celulaDe(nw.lat, se.lng);
   const ni = i1 - i0 + 1, nj = j1 - j0 + 1;
-  const E = NEVOA.escura;
-  if (ni * nj > 1.2e6) { ctx.fillStyle = `rgba(${E[0]},${E[1]},${E[2]},${E[3] / 255})`; ctx.fillRect(0, 0, W, H); return; }   // muito longe: só a escura
-  nevoaPeq.width = nj; nevoaPeq.height = ni;
-  const pctx = nevoaPeq.getContext('2d'), img = pctx.createImageData(nj, ni), d = img.data;
-  for (let p = 0; p < d.length; p += 4) { d[p] = E[0]; d[p + 1] = E[1]; d[p + 2] = E[2]; d[p + 3] = E[3]; }
-  const h = horaJogo(), B = NEVOA.branca, rampa = NEVOA.diasBranca * 24 - NEVOA.horasLimpo;
-  for (const k in P.nevoa) {
-    const c = k.indexOf(','), i = +k.slice(0, c), j = +k.slice(c + 1);
-    if (i < i0 || i > i1 || j < j0 || j > j1) continue;
-    const idade = h - P.nevoa[k], p = ((i1 - i) * nj + (j - j0)) * 4;
-    d[p] = B[0]; d[p + 1] = B[1]; d[p + 2] = B[2];
-    d[p + 3] = idade <= NEVOA.horasLimpo ? 0 : Math.round(Math.min(1, (idade - NEVOA.horasLimpo) / rampa) * NEVOA.brancaMax);
+  // 1) máscara: 1 píxel por célula · vermelho = névoa escura (nunca visto) · verde = névoa branca (há quanto tempo)
+  const longe = ni * nj > 1.2e6;
+  if (!longe) {
+    nevoaPeq.width = nj; nevoaPeq.height = ni;
+    const pctx = nevoaPeq.getContext('2d'), img = pctx.createImageData(nj, ni), d = img.data;
+    for (let p = 0; p < d.length; p += 4) { d[p] = 255; d[p + 3] = 255; }
+    const h = horaJogo(), rampa = NEVOA.diasBranca * 24 - NEVOA.horasLimpo;
+    for (const k in P.nevoa) {
+      const c = k.indexOf(','), i = +k.slice(0, c), j = +k.slice(c + 1);
+      if (i < i0 || i > i1 || j < j0 || j > j1) continue;
+      const idade = h - P.nevoa[k], p = ((i1 - i) * nj + (j - j0)) * 4;
+      d[p] = 0; d[p + 1] = idade <= NEVOA.horasLimpo ? 0 : Math.round(Math.min(1, (idade - NEVOA.horasLimpo) / rampa) * 255);
+    }
+    pctx.putImageData(img, 0, 0);
   }
-  pctx.putImageData(img, 0, 0);
-  const a = mapa.latLngToContainerPoint([(i1 + 1) * N_DLAT, j0 * N_DLNG]), b = mapa.latLngToContainerPoint([i0 * N_DLAT, (j1 + 1) * N_DLNG]);
+  // 2) a máscara esticada para a imagem pequena (com suavização: margens macias)
+  const Wb = Math.ceil(W / S), Hb = Math.ceil(H / S);
+  nevoaBuf = nevoaBuf || document.createElement('canvas');
+  if (nevoaBuf.width !== Wb || nevoaBuf.height !== Hb) { nevoaBuf.width = Wb; nevoaBuf.height = Hb; }
+  const bctx = nevoaBuf.getContext('2d', { willReadFrequently: true });
+  bctx.fillStyle = '#f00'; bctx.fillRect(0, 0, Wb, Hb);
+  if (!longe) {
+    const a = mapa.latLngToContainerPoint([(i1 + 1) * N_DLAT, j0 * N_DLNG]), b = mapa.latLngToContainerPoint([i0 * N_DLAT, (j1 + 1) * N_DLNG]);
+    bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(nevoaPeq, (a.x + tam.x / 2) / S, (a.y + tam.y / 2) / S, (b.x - a.x) / S, (b.y - a.y) / S);
+  }
+  // 3) nuvens, píxel a píxel
+  const img = bctx.getImageData(0, 0, Wb, Hb), d = img.data;
+  const o = mapa.project(nw, mapa.getZoom()), ox = Math.round(o.x / S), oy = Math.round(o.y / S), M = RUIDO_T - 1, esc = 5 / S;
+  for (let y = 0, p = 0; y < Hb; y++) {
+    const ry = Math.floor((oy + y) / esc), ryl = Math.floor((oy + y - 4) / esc);
+    for (let x = 0; x < Wb; x++, p += 4) {
+      const md = d[p] / 255, mw = d[p + 1] / 255;
+      if (md < .02 && mw < .02) { d[p + 3] = 0; continue; }
+      const rx = Math.floor((ox + x) / esc), n = RUIDO[(ry & M) * RUIDO_T + (rx & M)];
+      const luz = Math.max(-1, Math.min(1, (n - RUIDO[(ryl & M) * RUIDO_T + (Math.floor((ox + x - 4) / esc) & M)]) * 6));   // >0 = lado iluminado do tufo
+      let ad = md * 1.6 - (1 - n) * .75; ad = ad < 0 ? 0 : ad > 1 ? 1 : ad;
+      let aw = mw * 1.6 - (1 - n) * .75; aw = (aw < 0 ? 0 : aw > 1 ? 1 : aw) * .88;
+      // escura: nuvem de tempestade (cinzento-azulado, tufos mais claros) · branca: nuvem de bom tempo
+      const td = 20 + n * 55 + luz * 18, tw = 200 + n * 50 + luz * 12;
+      const A = ad + aw * (1 - ad);
+      if (A <= 0) { d[p + 3] = 0; continue; }
+      const kd = ad / A, kw = aw * (1 - ad) / A;
+      d[p] = td * kd + tw * kw; d[p + 1] = (td + 5) * kd + (tw + 3) * kw; d[p + 2] = (td + 12) * kd + (tw + 8) * kw;
+      d[p + 3] = A * (ad > 0 ? 235 : 225);
+    }
+  }
+  bctx.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(nevoaPeq, a.x + tam.x / 2, a.y + tam.y / 2, b.x - a.x, b.y - a.y);
+  ctx.drawImage(nevoaBuf, 0, 0, Wb * S, Hb * S);
 }
