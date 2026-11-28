@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   // Os mosaicos do mapa não se guardam (são muitos)
-  if (req.url.includes('tile.openstreetmap.org')) return;
+  if (req.url.includes('tile.openstreetmap.org') || req.url.includes('arcgisonline.com') || req.url.includes('/videos/')) return;   // mosaicos do mapa: não se guardam
   // O servidor do multijogador (Supabase) nunca se guarda: tem de ser sempre a informação de agora
   if (req.url.includes('.supabase.co') || req.url.includes('supabase-js')) return;
   e.respondWith(

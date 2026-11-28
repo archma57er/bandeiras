@@ -93,7 +93,9 @@ function chapeuSvg([tipo, c = '#555']) {
   }
 }
 
-function svgAvatar(id, cor) {
+// `facao`: o avatar ganha a marca da fação (Elfos: orelhas em bico e broche de folha · Gnomos: nariz redondo
+// e moeda de ouro · Humanos: correia de couro com fivela)
+function svgAvatar(id, cor, facao = null) {
   const A = AVATARES_DEF[idAvatar(id)], pele = PELES[A.pele], escura = tom(pele, -.2), n = ++svgN;
   const [estilo, corCab] = A.cabelo || ['', '#3a2a1e'], chapeu = A.chapeu ? A.chapeu[0] : '';
   const fechado = chapeu === 'elmo';   // o elmo tapa a cara
@@ -114,8 +116,13 @@ function svgAvatar(id, cor) {
       <circle cx="20" cy="53.5" r=".9" fill="#222"/><circle cx="27" cy="55" r=".9" fill="#222"/><circle cx="37" cy="55" r=".9" fill="#222"/><circle cx="44" cy="53.5" r=".9" fill="#222"/>`,
     armadura: `<path d="M14 64 C15 54 22 49 32 49 C42 49 49 54 50 64 Z" fill="#c3ccd4"/><path d="M32 50 L32 64 M20 55 C26 53 38 53 44 55" stroke="#8a949e" stroke-width="1.3" fill="none"/>`,
   })[A.peito] || '';
+  s += ({
+    elfos: `<path d="M38.5 58 C38.5 53 42.5 50.5 46 50.5 C46 54.5 42.5 58 38.5 58 Z" fill="#69db7c" stroke="#2b8a3e" stroke-width=".7"/><path d="M39.3 57.2 L44.5 52" stroke="#2b8a3e" stroke-width=".6"/>`,
+    gnomos: `<circle cx="42" cy="55.5" r="3.3" fill="#f2c94c" stroke="#a8780e" stroke-width=".8"/><path d="M41.4 53.6 H42.6 V57.4 H41.4 Z" fill="#a8780e"/>`,
+    humanos: `<path d="M13 51.5 L46 64" stroke="#5c3a1e" stroke-width="3.6"/><path d="M13 51.5 L46 64" stroke="#8a5a2b" stroke-width="1.6"/><rect x="22.4" y="53.6" width="3.6" height="3.6" rx=".6" fill="none" stroke="#d9b45a" stroke-width="1"/>`,
+  })[facao] || '';
   s += `<rect x="27" y="40" width="10" height="9" rx="3" fill="${escura}"/>`;
-  s += A.orelhas === 'bico'
+  s += A.orelhas === 'bico' || facao === 'elfos'
     ? `<path d="M21 31.5 L9.5 22.5 L20 39.5 Z" fill="${pele}"/><path d="M43 31.5 L54.5 22.5 L44 39.5 Z" fill="${pele}"/><path d="M19.5 31.5 L13 26.5" stroke="${escura}" stroke-width=".9"/><path d="M44.5 31.5 L51 26.5" stroke="${escura}" stroke-width=".9"/>`
     : `<circle cx="19.3" cy="35" r="3.2" fill="${pele}"/><circle cx="44.7" cy="35" r="3.2" fill="${pele}"/>`;
   s += `<ellipse cx="32" cy="33" rx="13" ry="14" fill="${pele}"/>`;
@@ -123,7 +130,8 @@ function svgAvatar(id, cor) {
     s += `<ellipse cx="27" cy="34" rx="1.9" ry="2.3" fill="#2b1d14"/><ellipse cx="37" cy="34" rx="1.9" ry="2.3" fill="#2b1d14"/>
       <circle cx="27.6" cy="33.1" r=".75" fill="#fff"/><circle cx="37.6" cy="33.1" r=".75" fill="#fff"/>
       <path d="M24.4 30 Q27 28.5 29.4 29.8 M34.6 29.8 Q37 28.5 39.6 30" stroke="${tom(corCab, -.1)}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <path d="M32 35.5 Q33.7 38 31.6 38.7" stroke="${escura}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      ${facao === 'gnomos' ? `<ellipse cx="32" cy="37.4" rx="3.1" ry="2.7" fill="${tom(pele, -.08)}"/><ellipse cx="32" cy="37.4" rx="3.1" ry="2.7" fill="#ff6b6b" opacity=".35"/><ellipse cx="31" cy="36.5" rx=".9" ry=".7" fill="#fff" opacity=".55"/>`
+        : `<path d="M32 35.5 Q33.7 38 31.6 38.7" stroke="${escura}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`}
       <circle cx="23.8" cy="38.6" r="2.6" fill="#ff6f6f" opacity=".25"/><circle cx="40.2" cy="38.6" r="2.6" fill="#ff6f6f" opacity=".25"/>`;
     if (A.barba) {
       const [tipo, cb] = A.barba;
@@ -148,7 +156,7 @@ function svgAvatar(id, cor) {
   return s + '</svg>';
 }
 // Avatar pequeno (ranking, donos dos POIs)
-const avatarMini = (id, cor) => `<span class="avMini${avatarPago(id) ? ' premium' : ''}">${svgAvatar(id, cor)}</span>`;
+const avatarMini = (id, cor, facao = null) => `<span class="avMini${avatarPago(id) ? ' premium' : ''}">${svgAvatar(id, cor, facao)}</span>`;
 
 // =====================================================================
 //  A bandeira (estandarte) de cada jogador
@@ -254,6 +262,30 @@ function pontaMastro(M, n) {
     cristal: `${colar}<path d="M9.6 -3 L12.5 1.6 L9.6 5.9 Z" fill="${esc}"/><path d="M9.6 -3 L6.7 1.6 L9.6 5.9 Z" fill="${cla}"/><path d="M9.6 -3 L11 1.6 L9.6 5.9 L8.2 1.6 Z" fill="${c}"/><circle cx="8.4" cy=".4" r=".45" fill="#fff"/>`,
   })[M.ponta] || '';
 }
+// O mastro (com a cor escolhida) tem a marca da fação:
+// 🌿 Elfos: trepadeiras entrelaçadas, com folhas · 💰 Gnomos: estreitinho e metálico, com anéis rebitados
+// 🌾 Humanos: mais largo, acabamento de madeira (veios e nós) · sem fação: o mastro simples
+function mastroSvg(M, n, facao) {
+  const esc = tom(M.cor, -.45);
+  let s = `<ellipse cx="10.5" cy="63" rx="4.5" ry="1" fill="#000" opacity=".25"/>`;
+  if (facao === 'elfos') {
+    const fio = (fase, raio) => { let d = ''; for (let y = 4; y <= 63; y++) d += (y === 4 ? 'M' : 'L') + (9.6 + raio * Math.sin(y * .42 + fase)).toFixed(2) + ' ' + y; return d; };
+    s += `<path d="M9.6 4 V63" stroke="${esc}" stroke-width="1.5"/>
+      <path d="${fio(0, 1.2)}" stroke="${M.cor}" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+      <path d="${fio(Math.PI, 1.2)}" stroke="${tom(M.cor, -.22)}" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+      <path d="${fio(Math.PI / 2, 1.7)}" stroke="#2f9e44" stroke-width=".7" fill="none"/>` +
+      [13, 25, 37, 49].map((y, i) => { const l = i % 2 ? 1 : -1; return `<path d="M9.6 ${y} q${2.6 * l} -2.6 ${3.8 * l} -.7 q${-1.7 * l} 2.1 ${-3.8 * l} .7 Z" fill="#51cf66" stroke="#2b8a3e" stroke-width=".3"/>`; }).join('');
+  } else if (facao === 'gnomos') {
+    s += `<rect x="8.75" y="4" width="1.8" height="59" rx=".9" fill="url(#mg${n})"/><rect x="9.1" y="4" width=".35" height="59" fill="#fff" opacity=".75"/>` +
+      [12, 24, 36, 48, 59].map(y => `<rect x="8.35" y="${y}" width="2.6" height="1.3" rx=".4" fill="${tom(M.cor, .2)}" stroke="${esc}" stroke-width=".25"/><circle cx="9.65" cy="${y + .65}" r=".3" fill="#fff" opacity=".85"/>`).join('');
+  } else if (facao === 'humanos') {
+    s += `<rect x="7.4" y="4" width="4.4" height="59" rx="1.3" fill="url(#mg${n})"/>` +
+      [8.5, 9.6, 10.7].map(x => `<path d="M${x} 5 C${x + .5} 20 ${x - .5} 36 ${x + .4} 62" stroke="${tom(M.cor, -.35)}" stroke-width=".28" fill="none" opacity=".85"/>`).join('') +
+      `<ellipse cx="9" cy="30" rx=".9" ry="1.6" fill="${tom(M.cor, -.42)}"/><ellipse cx="10.5" cy="47" rx=".7" ry="1.3" fill="${tom(M.cor, -.42)}"/><rect x="7.2" y="61.5" width="4.8" height="1.5" rx=".5" fill="${esc}"/>`;
+  } else s += `<rect x="8" y="4" width="3.2" height="59" rx="1.6" fill="url(#mg${n})"/>`;
+  if (M.nos && facao !== 'elfos') s += [16, 28, 40, 52].map(y => `<rect x="7.6" y="${y}" width="4" height="1.4" rx=".7" fill="${tom(M.cor, -.35)}"/><rect x="7.9" y="${y}" width="1.2" height=".5" fill="#fff" opacity=".35"/>`).join('');
+  return s + pontaMastro(M, n);
+}
 // Ondulação do pano: quanto desce cada ponto (x de 0 a PANO_L). Junto ao mastro não mexe; na ponta ondula mais e cai um pouco.
 const ondaPano = x => { const t = x / PANO_L; return 3.1 * Math.sin(2 * Math.PI * 1.1 * t + .5) * (.1 + .9 * t) - 3.1 * Math.sin(.5) * .1 + 1.8 * t ** 1.6; };
 // A bandeira em SVG. op.mini = só o pano (para os POIs)
@@ -294,9 +326,7 @@ function svgBandeira(E, op = {}) {
     s += `<linearGradient id="mg${n}" x1="0" x2="1"><stop offset="0" stop-color="${esc}"/><stop offset=".3" stop-color="${cla}"/><stop offset=".55" stop-color="${M.cor}"/><stop offset="1" stop-color="${tom(M.cor, -.6)}"/></linearGradient>`;
   }
   s += '</defs>';
-  if (!op.mini) s += `<ellipse cx="10.5" cy="63" rx="4.5" ry="1" fill="#000" opacity=".25"/>
-    <rect x="8" y="4" width="3.2" height="59" rx="1.6" fill="url(#mg${n})"/>` +
-    (M.nos ? [16, 28, 40, 52].map(y => `<rect x="7.6" y="${y}" width="4" height="1.4" rx=".7" fill="${tom(M.cor, -.35)}"/><rect x="7.9" y="${y}" width="1.2" height=".5" fill="#fff" opacity=".35"/>`).join('') : '') + pontaMastro(M, n);
+  if (!op.mini) s += mastroSvg(M, n, op.facao !== undefined ? op.facao : (typeof P !== 'undefined' && P ? P.facao : null));
   // as fatias do pano, cada uma inclinada pela onda (as pontas encaixam umas nas outras)
   for (let k = 0; k < K; k++) {
     const x0 = k * w, y0 = ondaPano(x0), y1 = ondaPano(x0 + w), ang = Math.atan2(y1 - y0, w) * 180 / Math.PI;
@@ -386,7 +416,7 @@ const desbloqueiosDe = id => Object.entries(PARTES_BANDEIRA).flatMap(([cat, l]) 
 const NOMES_PARTE = { forma: 'Forma', padrao: 'Padrão', borda: 'Borda', logo: 'Emblema', mastro: 'Mastro' };
 function comprar(chave, preco, nome, depois, voltar) {
   P.gemas = P.gemas || 0;
-  if (P.gemas < preco) return aviso(`💎 Faltam ${preco - P.gemas} gemas · ganha-as com conquistas 🏅 e no baú diário 🎁`, true);
+  if (P.gemas < preco) return aviso(`💎 Faltam ${preco - P.gemas} gemas · ganha-as com conquistas 🏅, no baú diário 🎁 ou compra-as na loja 🛒`, true);
   perguntar('💎', `Comprar ${nome}?`, `Custa <b>${preco} 💎</b>. Tens ${P.gemas} 💎. Fica teu para sempre.`, `Comprar · ${preco} 💎`, () => {
     if (P.gemas < preco) return;
     P.gemas -= preco; (P.compras = P.compras || []).push(chave); aviso(`💎 ${nome} é teu!`); depois(); tick();
@@ -456,9 +486,55 @@ function abrirConquistas() {
 function htmlAparencia() {
   const feitas = CONQUISTAS.filter(c => (P.conquistas || {})[c.id]).length;
   return `<div class="seccao">🎨 Aparência · 💎 ${P.gemas || 0} gemas</div>
-    <div class="linhaItem"><span class="avatar mold-${P.moldura || 'branca'}" style="width:42px;height:42px;background:${P.cor}">${svgAvatar(P.avatar, P.cor)}</span><span class="t">O teu avatar
+    <div class="linhaItem"><span class="avatar mold-${P.moldura || 'branca'}" style="width:42px;height:42px;background:${P.cor}">${svgAvatar(P.avatar, P.cor, P.facao)}</span><span class="t">O teu avatar
       <small>Aspeto, cor e moldura · a bandeira tem o seu menu 🚩 · 🏅 ${feitas}/${CONQUISTAS.length} conquistas</small></span></div>
-    <div class="acoes" style="margin-top:6px">${btn('🧑 Avatar', abrirEditar, true, 'ok')}${btn('🏅 Conquistas', abrirConquistas)}</div>`;
+    <div class="acoes" style="margin-top:6px">${btn('🧑 Avatar', abrirEditar, true, 'ok')}${btn('🏅 Conquistas', abrirConquistas)}${btn('🛒 Loja', abrirLoja)}</div>`;
+}
+
+// =====================================================================
+//  ⚑ Fação: vídeo de apresentação → confirmação → o jogo muda para o tema da fação
+//  (menus e mapa com as cores da fação, avatar com a marca da fação, mastro da bandeira à fação)
+//  Vídeos: pasta jogo/videos/ (facao-elfos.mp4, facao-gnomos.mp4, facao-humanos.mp4). Enquanto não existirem,
+//  passa uma apresentação animada com a história da fação.
+// =====================================================================
+const VIDEOS_FACAO = { elfos: 'videos/facao-elfos.mp4', gnomos: 'videos/facao-gnomos.mp4', humanos: 'videos/facao-humanos.mp4' };
+function aplicarTemaFacao() {
+  document.body.classList.remove('facao-elfos', 'facao-gnomos', 'facao-humanos');
+  if (P && P.facao) document.body.classList.add('facao-' + P.facao);
+}
+function verVideoFacao(id) {
+  const F = FACOES[id], m = MISSOES.find(x => x.tipo === 'foto' && x.facao === id);
+  fechar();
+  const ecra = document.createElement('div'); ecra.className = 'videoFacao tema-' + id;
+  ecra.innerHTML = `<video playsinline autoplay preload="auto" src="${VIDEOS_FACAO[id]}"></video>
+    <div class="vfAlt escondido"><div class="vfIcone">${F.icone}</div><div class="vfNome">${F.nome}</div><div class="vfLema">${F.lema}</div>
+      ${(m && m.historia || []).map((p, i) => `<p style="animation-delay:${1.2 + i * 1.8}s">${p}</p>`).join('')}</div>
+    <div class="vfAcoes"><button class="principal">Continuar</button></div>`;
+  document.body.appendChild(ecra);
+  let musicaParada = false;
+  try { if (typeof musica !== 'undefined' && !musica.paused) { musica.pause(); musicaParada = true; } } catch (e) {}
+  const v = ecra.querySelector('video'), alt = ecra.querySelector('.vfAlt');
+  const semVideo = () => { v.remove(); alt.classList.remove('escondido'); };   // ainda não há vídeo: apresentação animada
+  const seguir = () => {
+    ecra.remove();
+    try { if (musicaParada) musica.play().catch(() => {}); } catch (e) {}
+    confirmarFacao(id);
+  };
+  v.addEventListener('error', semVideo); v.addEventListener('ended', seguir);
+  v.play().catch(() => {});
+  ecra.querySelector('.vfAcoes button').onclick = seguir;
+}
+function confirmarFacao(id) {
+  const F = FACOES[id], um = F.nome.slice(0, -1);
+  cab(F.icone, `Identificas-te com os ${F.nome}?`, `${F.lema} · a escolha é definitiva`);
+  $('fCorpo').innerHTML = `<div class="bloco"><div class="r">👍 O que tem de bom</div><div class="nota" style="font-size:13px;line-height:1.5">${F.bom}</div></div>
+    <div class="bloco"><div class="r">👎 O que tem de mau</div><div class="nota" style="font-size:13px;line-height:1.5">${F.mau}</div></div>
+    <div class="nota">Ao escolher, o jogo passa a ter as cores dos ${F.nome}: os menus, o mapa, o teu avatar e o mastro da tua bandeira. Não podes mudar de fação depois.</div>
+    <div class="acoes">${btn('Não, ver outras', () => abrirEscolhaFacao())}${btn(`Sim, sou ${um}`, () => {
+      P.facao = id; cumprir('escolherFacao'); aplicarTemaFacao(); redesenharAvatar(); redesenharBandeira();
+      aviso(`${F.icone} Bem-vindo aos ${F.nome}!`); abrir('perfil'); tick();
+    }, true, 'ok')}</div>`;
+  aberto = 'escolha'; $('folha').classList.remove('escondido');
 }
 
 // =====================================================================
@@ -488,6 +564,10 @@ PARTES_BANDEIRA.moldura = {
   estrelas: COR('Estrelas', { bau: 'raro' }), sombra: COR('Sombra', { bau: 'raro' }), arcoiris: COR('Arco-íris', { bau: 'lendario' }),
 };
 Object.assign(NOMES_PARTE, { cor: 'Cor da bandeira', corAv: 'Cor do avatar', moldura: 'Moldura do avatar' });
+// 💎 Preços em gemas ×10 (as gemas passam a comprar-se na loja 🛒) · as recompensas em gemas não mudam
+const MULT_PRECO_GEMAS = 10;
+for (const A of Object.values(AVATARES_DEF)) if (A.gemas) A.gemas *= MULT_PRECO_GEMAS;
+for (const partes of Object.values(PARTES_BANDEIRA)) for (const it of Object.values(partes)) if (it.desb && it.desb.gemas) it.desb.gemas *= MULT_PRECO_GEMAS;
 // Depois de mudar o avatar (cor, moldura): HUD e mapa
 function redesenharAvatar() {
   if (typeof pintarAvatar === 'function') pintarAvatar($('hudAvatar'), P);
@@ -500,7 +580,7 @@ function montarMolduras(alvo) {
     const livre = parteLivre('moldura', id), b = document.createElement('button');
     b.className = `opcao av mold-${id}${(P.moldura || 'branca') === id ? ' ativa' : ''}${livre ? '' : ' bloq'}`;
     b.title = it.nome + (livre ? '' : ' · ' + textoDesbloqueio('moldura', id)); b.style.background = P.cor;
-    b.innerHTML = svgAvatar(P.avatar, P.cor) + (livre ? '' : `<span class="preco">${it.desb.gemas ? '💎' + it.desb.gemas : it.desb.bau ? '🧰' : '🔒'}</span>`);
+    b.innerHTML = svgAvatar(P.avatar, P.cor, P.facao) + (livre ? '' : `<span class="preco">${it.desb.gemas ? '💎' + it.desb.gemas : it.desb.bau ? '🧰' : '🔒'}</span>`);
     b.onclick = () => usarParte('moldura', id, () => { P.moldura = id; redesenharAvatar(); abrirEditar(); }, abrirEditar);
     $(alvo).appendChild(b);
   }

@@ -276,7 +276,7 @@ const CONSTRUCOES = {
       gnomos:  { texto: 'Vendes +15% nas feiras, compras 10% mais barato, +10% de ouro (POIs e bancos) e podem pagar a ladrões para assaltar outros clãs (quando houver multijogador)',
                  efeitos: { vendaFeiraExtra: 0.15, descontoCompraFeira: 0.1, ouroExtra: 0.1 } },
     },
-    niveis: [{ nivelCasa: 1, custo: { ouro: 200, ferro: 20, madeira: 20, pedra: 20 }, horas: 12 }],
+    niveis: [{ nivelCasa: 1, custo: { ouro: 100, ferro: 10, madeira: 10, pedra: 10 }, horas: 12 }],   // metade (28/11)
     manutencaoDia: { ouro: 10 },
   },
   // 🎪 Feira do clã: só clãs de Gnomos, a partir de 1000 pontos do clã. Fica no território; os outros clãs

@@ -74,7 +74,8 @@ function regraTexto(c) {
 
 // ---- Mapa ----
 const mapa = L.map('mapa', { preferCanvas: true });
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapa);
+// Mapa de fundo: Esri World Street Map (o CARTO passou a pedir chave). Os servidores do próprio OpenStreetMap não são para apps com muitos jogadores.
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa &copy; Esri &middot; dados: Esri, HERE, Garmin, USGS, &copy; OpenStreetMap' }).addTo(mapa);
 const poligonos = g => g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
 const aneis = [], linhas = [];
 for (const g of Object.values(CONCELHOS)) for (const p of poligonos(g)) {

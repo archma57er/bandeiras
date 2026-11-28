@@ -70,6 +70,7 @@ async function redeGravar(forcar = false) {
     const e = await R.sb.from('estados').upsert({ id: euId(), estado: P, atualizado: new Date().toISOString() });
     if (e.error) console.warn('estados', e.error);
     await redeLargarTerritorio();
+    if (typeof redeClaGravar === 'function') await redeClaGravar();   // 🏰 partilha com o conselho e pontos do clã
   } catch (err) { console.warn('gravar', err); }
   finally { R.aGravar = false; }
 }
@@ -90,6 +91,7 @@ async function redeAtualizarMundo() {
     R.donos = Object.fromEntries(d.map(x => [x.poi_id, x.dono]));
     R.jogadores = Object.fromEntries(j.map(x => [x.id, x]));
     await redeAplicarMundo();
+    if (typeof redeCarregarCla === 'function') await redeCarregarCla();   // 🏰 o meu clã
   } catch (err) { console.warn('mundo', err); }
 }
 // O dono (por anexação) de um POI quando é OUTRO jogador (null se for teu ou de ninguém)
