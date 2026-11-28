@@ -376,7 +376,7 @@ function verConquistas(forcar) {
   if (!novas.length) return;
   for (const c of novas) { P.conquistas[c.id] = agora(); P.gemas += c.gemas; }
   const g = novas.reduce((t, c) => t + c.gemas, 0);
-  setTimeout(() => aviso(novas.length === 1 ? `🏅 Conquista: ${novas[0].nome} · +${g} 💎${desbloqueiosDe(novas[0].id).length ? ' · desbloqueaste algo para a bandeira 🚩' : ''}` : `🏅 ${novas.length} conquistas novas · +${g} 💎`), 120);
+  setTimeout(() => aviso(novas.length === 1 ? `🏅 Conquista: ${novas[0].nome} · +${g} 💎${desbloqueiosDe(novas[0].id).length ? ' · desbloqueaste algo novo 🎨' : ''}` : `🏅 ${novas.length} conquistas novas · +${g} 💎`), 120);
 }
 const desbloqueiosDe = id => Object.entries(PARTES_BANDEIRA).flatMap(([cat, l]) => Object.entries(l).filter(([, it]) => it.desb && it.desb.conq === id).map(([k, it]) => ({ cat, k, it })));
 
@@ -392,13 +392,17 @@ function comprar(chave, preco, nome, depois, voltar) {
     P.gemas -= preco; (P.compras = P.compras || []).push(chave); aviso(`💎 ${nome} é teu!`); depois(); tick();
   }, voltar);
 }
-function escolherParte(cat, id) {
-  const E = estandarte();
-  if (parteLivre(cat, id)) { E[cat] = id; redesenharBandeira(); return abrirEstandarte(); }
+// Usa uma parte se já for tua; se não: compra-se (💎), sai em baús (🧰) ou desbloqueia-se com uma conquista (🔒)
+function usarParte(cat, id, aplicar, voltar) {
+  if (parteLivre(cat, id)) return aplicar();
   const it = PARTES_BANDEIRA[cat][id];
-  if (it.desb.gemas) return comprar(cat + ':' + id, it.desb.gemas, `${NOMES_PARTE[cat].toLowerCase()} «${it.nome}»`, () => { E[cat] = id; redesenharBandeira(); abrirEstandarte(); }, abrirEstandarte);
+  if (it.desb.gemas) return comprar(cat + ':' + id, it.desb.gemas, `${NOMES_PARTE[cat].toLowerCase()} «${it.nome}»`, aplicar, voltar);
   if (it.desb.bau) return aviso(`🧰 ${it.nome}: só sai em baús ${BAUS_TRILHO.raridades[it.desb.bau].nome.toLowerCase()}s do trilho`, true);
   aviso(`🔒 ${it.nome}: desbloqueia-se com a conquista «${textoDesbloqueio(cat, id).replace('🔒 ', '')}»`, true);
+}
+function escolherParte(cat, id) {
+  const E = estandarte();
+  usarParte(cat, id, () => { E[cat] = id; redesenharBandeira(); abrirEstandarte(); }, abrirEstandarte);
 }
 // Depois de mudar a bandeira: casa, jogador e os POIs teus no mapa
 function redesenharBandeira() {
@@ -415,19 +419,24 @@ function grelhaPartes(cat) {
       `opcao opB${ativa ? ' ativa' : ''}${livre ? '' : ' bloq'}" title="${it.nome}${livre ? '' : ' · ' + textoDesbloqueio(cat, id)}`);
   }).join('') + '</div>';
 }
-function grelhaCores(titulo, campo, cores) {
+const cadeado = it => `<span class="cadeado">${it.desb.gemas ? '💎' + it.desb.gemas : it.desb.bau ? '🧰' : '🔒'}</span>`;
+// As cores também se desbloqueiam (as mesmas para o pano, a segunda cor e o emblema)
+function grelhaCores(titulo, campo) {
   const E = estandarte();
-  return `<label class="titulo">${titulo}</label><div class="grelha" style="grid-template-columns:repeat(7,1fr)">` + cores.map(c =>
-    btn('', () => { E[campo] = c; redesenharBandeira(); abrirEstandarte(); }, true, `opcao cor${E[campo] === c ? ' ativa' : ''}" style="background:${c}`)).join('') + '</div>';
+  return `<label class="titulo">${titulo}</label><div class="grelha" style="grid-template-columns:repeat(7,1fr)">` + Object.entries(PARTES_BANDEIRA.cor).map(([c, it]) => {
+    const livre = parteLivre('cor', c);
+    return btn(livre ? '' : cadeado(it), () => usarParte('cor', c, () => { E[campo] = c; redesenharBandeira(); abrirEstandarte(); }, abrirEstandarte), true,
+      `opcao cor${E[campo] === c ? ' ativa' : ''}${livre ? '' : ' bloq'}" style="background:${c}" title="${it.nome}${livre ? '' : ' · ' + textoDesbloqueio('cor', c)}`);
+  }).join('') + '</div>';
 }
 function abrirEstandarte() {
   const E = estandarte();
   cab('🚩', 'A tua bandeira', `💎 ${P.gemas || 0} gemas · ${P.niv.bandeira ? (bandeiraComigo() ? 'levas-la contigo no mapa' : 'está no mapa, em casa') : 'aparece no mapa quando construíres a bandeira em casa'}`);
   let h = `<div class="previewBandeira">${svgBandeira(E)}</div>
     <div class="nota" style="text-align:center">As partes com 🔒 desbloqueiam-se com conquistas 🏅 · as com 💎 compram-se com gemas.</div>`;
-  h += grelhaPartes('forma') + grelhaPartes('padrao') + grelhaCores('Cor principal', 'c1', CORES_BANDEIRA) + grelhaCores('Segunda cor', 'c2', CORES_BANDEIRA)
-    + grelhaPartes('borda') + grelhaPartes('logo') + grelhaCores('Cor do emblema', 'corLogo', CORES_LOGO) + grelhaPartes('mastro');
-  h += `<div class="acoes">${btn('🏅 Conquistas', abrirConquistas)}${btn('OK', () => abrir('perfil'), true, 'ok')}</div>`;
+  h += grelhaPartes('forma') + grelhaPartes('padrao') + grelhaCores('Cor principal', 'c1') + grelhaCores('Segunda cor', 'c2')
+    + grelhaPartes('borda') + grelhaPartes('logo') + grelhaCores('Cor do emblema', 'corLogo') + grelhaPartes('mastro');
+  h += `<div class="acoes">${btn('🏅 Conquistas', abrirConquistas)}${btn('OK', fechar, true, 'ok')}</div>`;
   $('fCorpo').innerHTML = h; aberto = 'estandarte'; $('folha').classList.remove('escondido');
 }
 function abrirConquistas() {
@@ -447,7 +456,52 @@ function abrirConquistas() {
 function htmlAparencia() {
   const feitas = CONQUISTAS.filter(c => (P.conquistas || {})[c.id]).length;
   return `<div class="seccao">🎨 Aparência · 💎 ${P.gemas || 0} gemas</div>
-    <div class="linhaItem"><span class="miniBandeira">${svgBandeira(estandarte())}</span><span class="t">A tua bandeira e o teu avatar
-      <small>Formas, padrões, bordas, emblemas e mastros · 🏅 ${feitas}/${CONQUISTAS.length} conquistas</small></span></div>
-    <div class="acoes" style="margin-top:6px">${btn('🚩 Bandeira', abrirEstandarte, true, 'ok')}${btn('🧑 Avatar', abrirEditar)}${btn('🏅 Conquistas', abrirConquistas)}</div>`;
+    <div class="linhaItem"><span class="avatar mold-${P.moldura || 'branca'}" style="width:42px;height:42px;background:${P.cor}">${svgAvatar(P.avatar, P.cor)}</span><span class="t">O teu avatar
+      <small>Aspeto, cor e moldura · a bandeira tem o seu menu 🚩 · 🏅 ${feitas}/${CONQUISTAS.length} conquistas</small></span></div>
+    <div class="acoes" style="margin-top:6px">${btn('🧑 Avatar', abrirEditar, true, 'ok')}${btn('🏅 Conquistas', abrirConquistas)}</div>`;
+}
+
+// =====================================================================
+//  🎨 Cores e molduras por desbloquear (como as outras partes: grátis, 🔒 conquista, 💎 gemas ou 🧰 baús)
+// =====================================================================
+const COR = (nome, desb = null) => ({ nome, desb });
+// Cores da bandeira (pano, segunda cor e emblema)
+PARTES_BANDEIRA.cor = {
+  '#c0392b': COR('Vermelho'), '#2980b9': COR('Azul'), '#27ae60': COR('Verde'), '#f1c40f': COR('Amarelo'),
+  '#ffffff': COR('Branco'), '#f6f2e4': COR('Creme'), '#1c1c1c': COR('Preto'),
+  '#e67e22': COR('Laranja', { conq: 'km5' }), '#16a085': COR('Turquesa', { conq: 'recon10' }), '#1f3a93': COR('Azul-marinho', { conq: 'anexar1' }),
+  '#8e44ad': COR('Roxo', { conq: 'nivel5' }), '#6b8e3a': COR('Oliva', { conq: 'casa' }), '#d4b018': COR('Mostarda', { conq: 'bandeira' }),
+  '#7f8c8d': COR('Cinzento', { gemas: 5 }), '#8a6d3b': COR('Castanho', { gemas: 5 }), '#f2c94c': COR('Dourado', { gemas: 10 }), '#e64980': COR('Rosa', { gemas: 10 }),
+  '#c0c8d0': COR('Prata', { bau: 'comum' }), '#0ca678': COR('Esmeralda', { bau: 'raro' }), '#9c36b5': COR('Ametista', { bau: 'raro' }),
+  '#12122a': COR('Noite', { bau: 'lendario' }), '#ff6b6b': COR('Coral', { bau: 'lendario' }),
+};
+// Cor do jogador: fundo do avatar, rasto, território e os teus POIs (as 7 primeiras são as de sempre, grátis)
+PARTES_BANDEIRA.corAv = {
+  '#6b8e3a': COR('Musgo'), '#8a6d3b': COR('Terra'), '#4a6a8a': COR('Ardósia'), '#8a3b3b': COR('Tijolo'), '#5d4a8a': COR('Lavanda'), '#3b7a74': COR('Pinho'), '#d4b018': COR('Mostarda'),
+  '#00838f': COR('Petróleo', { conq: 'km25' }), '#ef6c00': COR('Laranja', { conq: 'recon50' }), '#2e7d32': COR('Floresta', { conq: 'nevoa5' }), '#f9a825': COR('Ouro', { conq: 'nivel10' }),
+  '#c2185b': COR('Framboesa', { gemas: 10 }), '#1565c0': COR('Azul-real', { bau: 'raro' }), '#ad1457': COR('Magenta', { bau: 'raro' }), '#212121': COR('Sombra', { bau: 'lendario' }),
+};
+// Molduras à volta do avatar (no mapa, no HUD e no perfil) · o desenho está no CSS (.mold-…)
+PARTES_BANDEIRA.moldura = {
+  branca: COR('Branca'), bronze: COR('Bronze', { conq: 'km25' }), dourada: COR('Dourada', { conq: 'nivel5' }), prata: COR('Prata', { gemas: 10 }),
+  folhas: COR('Folhas', { conq: 'nevoa5' }), gelo: COR('Gelo', { gemas: 20 }), chamas: COR('Chamas', { conq: 'nivel15' }),
+  estrelas: COR('Estrelas', { bau: 'raro' }), sombra: COR('Sombra', { bau: 'raro' }), arcoiris: COR('Arco-íris', { bau: 'lendario' }),
+};
+Object.assign(NOMES_PARTE, { cor: 'Cor da bandeira', corAv: 'Cor do avatar', moldura: 'Moldura do avatar' });
+// Depois de mudar o avatar (cor, moldura): HUD e mapa
+function redesenharAvatar() {
+  if (typeof pintarAvatar === 'function') pintarAvatar($('hudAvatar'), P);
+  if (marcador) marcador.setIcon(iconeJogador());
+  if (mapa) { desenharCasa(); desenharPercurso(); for (const p of POIS) if (P.pois[p.id] && P.pois[p.id].dono) atualizarPin(p); }
+}
+function montarMolduras(alvo) {
+  $(alvo).innerHTML = '';
+  for (const [id, it] of Object.entries(PARTES_BANDEIRA.moldura)) {
+    const livre = parteLivre('moldura', id), b = document.createElement('button');
+    b.className = `opcao av mold-${id}${(P.moldura || 'branca') === id ? ' ativa' : ''}${livre ? '' : ' bloq'}`;
+    b.title = it.nome + (livre ? '' : ' · ' + textoDesbloqueio('moldura', id)); b.style.background = P.cor;
+    b.innerHTML = svgAvatar(P.avatar, P.cor) + (livre ? '' : `<span class="preco">${it.desb.gemas ? '💎' + it.desb.gemas : it.desb.bau ? '🧰' : '🔒'}</span>`);
+    b.onclick = () => usarParte('moldura', id, () => { P.moldura = id; redesenharAvatar(); abrirEditar(); }, abrirEditar);
+    $(alvo).appendChild(b);
+  }
 }

@@ -63,6 +63,36 @@
   @keyframes bauPula { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
   .previewBau { width: 110px; height: 110px; margin: 0 auto 8px; }
   .miniBau { width: 32px; height: 32px; flex-shrink: 0; }
+  .miniBau svg { width: 100%; height: 100%; }
+  .botaoBau { display: flex; align-items: center; justify-content: center; padding: 0; }
+  /* 🧰 baú a abrir com uma mochila a sair (quando há um baú para abrir) */
+  .bauAnim .tampa { transform-origin: 6px 19px; animation: tampaAbre 2.6s ease-in-out infinite; }
+  .bauAnim .mochila { transform-origin: 20px 20px; animation: mochilaSai 2.6s ease-in-out infinite; }
+  .bauAnim .brilho { animation: bauBrilho 2.6s ease-in-out infinite; }
+  .bauAnim .faisca { transform-box: fill-box; transform-origin: center; animation: faisca 1.3s ease-in-out infinite; }
+  .bauAnim .f2 { animation-delay: .65s; }
+  @keyframes tampaAbre { 0%, 12% { transform: rotate(0); } 30%, 72% { transform: rotate(-38deg); } 90%, 100% { transform: rotate(0); } }
+  @keyframes mochilaSai { 0%, 22% { transform: translateY(12px) scale(.55); opacity: 0; } 42%, 66% { transform: translateY(-3px) scale(1); opacity: 1; } 86%, 100% { transform: translateY(12px) scale(.55); opacity: 0; } }
+  @keyframes bauBrilho { 0%, 20%, 90%, 100% { opacity: 0; } 45%, 65% { opacity: .45; } }
+  @keyframes faisca { 0%, 100% { transform: scale(.3); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+  /* 🔒 cores por desbloquear */
+  .opcao.cor.bloq { opacity: .5; }
+  .cadeado { font-size: 10px; background: rgba(0,0,0,.65); color: #ffd866; border-radius: 5px; padding: 0 2px; }
+  /* 🖼️ molduras do avatar */
+  .mold-branca { border-color: #fff !important; }
+  .mold-bronze { border-color: #cd7f32 !important; box-shadow: 0 0 0 2px #6e3f12, 0 2px 6px rgba(0,0,0,.5) !important; }
+  .mold-dourada { border-color: #f2c94c !important; box-shadow: 0 0 0 2px #a8780e, 0 0 9px rgba(242,201,76,.75) !important; }
+  .mold-prata { border-color: #e6eef2 !important; box-shadow: 0 0 0 2px #7d8790, 0 0 7px rgba(230,238,242,.7) !important; }
+  .mold-folhas { border: 3px dashed #51cf66 !important; box-shadow: 0 0 0 2px #1b5e20, 0 0 7px rgba(81,207,102,.6) !important; }
+  .mold-gelo { border-color: #a5d8ff !important; box-shadow: 0 0 0 2px #1c7ed6, 0 0 10px #74c0fc !important; }
+  .mold-chamas { border-color: #ff922b !important; box-shadow: 0 0 0 2px #c92a2a, 0 0 12px #ff6b00 !important; animation: chamas .9s ease-in-out infinite alternate; }
+  @keyframes chamas { from { box-shadow: 0 0 0 2px #c92a2a, 0 0 8px #ff6b00; } to { box-shadow: 0 0 0 2px #e8590c, 0 0 16px #ffd43b; } }
+  .mold-estrelas { border-color: #ffe066 !important; box-shadow: 0 0 0 2px #5c3d99, 0 0 10px #ffe066 !important; }
+  .mold-sombra { border-color: #111 !important; box-shadow: 0 0 0 2px #7048e8, 0 0 12px #7048e8 !important; }
+  .mold-arcoiris { border-color: transparent !important; background: conic-gradient(#e03131, #f08c00, #fcc419, #37b24d, #1c7ed6, #7048e8, #e03131) border-box !important; box-shadow: 0 0 9px rgba(255,255,255,.6) !important; }
+  /* 🔨 obra em curso (por baixo da barra de casa) */
+  .zona.obraZona { background: rgba(31,36,24,.96); color: var(--texto); border: 1px solid var(--acento); min-width: 230px; }
+  .obraZona .barra { margin-top: 5px; height: 6px; }
 
   #jogo { position: fixed; inset: 0; }
   #mapa { position: absolute; inset: 0; background: #2b2f26; }
@@ -209,6 +239,7 @@
     <div class="recursos" id="hudRecursos"></div>
   </div>
   <div class="zona escondido" id="zona"></div>
+  <div class="zona obraZona escondido" id="obraZona"></div>
   <div class="toast escondido" id="toast"></div>
   <div class="escolhaCasa escondido" id="escolhaCasa"><div id="escolhaTxt"></div>
     <div class="acoes"><button id="escCancelar">Cancelar</button><button id="escConfirmar" class="ok" disabled>🏠 Construir aqui</button></div></div>
@@ -223,6 +254,8 @@
     <button class="redondo" id="btnCiencia" title="Ciência">🔬</button>
     <button class="redondo escondido" id="btnEsc" title="Esconderijos">🍂</button>
     <button class="redondo" id="btnPerfil" title="Perfil e missões">👤<span class="badge escondido" id="badge"></span></button>
+    <button class="redondo botaoBau" id="btnBaus" title="Baús">🧰<span class="badge escondido" id="badgeBaus"></span></button>
+    <button class="redondo" id="btnBandeira" title="A tua bandeira">🚩</button>
     <button class="redondo" id="btnCentrar" title="Centrar em mim">◎</button>
     <button class="redondo" id="btnMusica" title="Música">🎵</button>
     <button class="redondo escondido" id="btnInstalar" title="Instalar como app" onclick="instalar()">📲</button>
@@ -541,9 +574,20 @@ function montarCriacao(alvoA, alvoC, obj) {
     };
     $(alvoA).appendChild(b);
   });
-  $(alvoC).style.gridTemplateColumns = `repeat(${CORES.length}, 1fr)`;   // as cores numa só linha
-  CORES.forEach(c => { const b = document.createElement('button'); b.className = 'opcao cor' + (c === obj.cor ? ' ativa' : '');
-    b.style.background = c; b.onclick = () => { obj.cor = c; montarCriacao(alvoA, alvoC, obj); }; $(alvoC).appendChild(b); });
+  // Na criação só as grátis; a editar também as que se desbloqueiam (🔒 conquista, 💎 gemas, 🧰 baús)
+  const cores = obj === rasc ? CORES : Object.keys(PARTES_BANDEIRA.corAv);
+  $(alvoC).style.gridTemplateColumns = `repeat(${Math.min(8, cores.length)}, 1fr)`;
+  cores.forEach(c => {
+    const b = document.createElement('button'), livre = obj === rasc || parteLivre('corAv', c), it = PARTES_BANDEIRA.corAv[c];
+    b.className = 'opcao cor' + (c === obj.cor ? ' ativa' : '') + (livre ? '' : ' bloq'); b.style.background = c;
+    if (it) b.title = it.nome + (livre ? '' : ' · ' + textoDesbloqueio('corAv', c));
+    if (!livre) b.innerHTML = cadeado(it);
+    b.onclick = () => {
+      if (!livre) return usarParte('corAv', c, () => { P.cor = c; cumprir('avatar'); redesenharAvatar(); abrirEditar(); }, abrirEditar);
+      obj.cor = c; montarCriacao(alvoA, alvoC, obj);
+    };
+    $(alvoC).appendChild(b);
+  });
 }
 const nomeValido = n => n.length >= 3 && /^[\p{L}\p{N} _-]+$/u.test(n);
 $('entrar').onclick = () => {
@@ -563,7 +607,7 @@ $('entrar').onclick = () => {
   };
   guardar(); iniciarJogo();
 };
-const pintarAvatar = (el, p) => { el.innerHTML = svgAvatar(p.avatar, p.cor); el.style.background = p.cor; el.classList.toggle('premium', avatarPago(p.avatar)); };
+const pintarAvatar = (el, p) => { el.innerHTML = svgAvatar(p.avatar, p.cor); el.style.background = p.cor; el.className = el.className.replace(/\s*mold-\S+/g, '') + ' mold-' + (p.moldura || 'branca'); };   // 🖼️ moldura
 
 // ---------------------------------------------------------------------
 //  Mapa
@@ -583,7 +627,7 @@ function presente(sitio, raio) {
   return posAtual.distanceTo([sitio.lat, sitio.lng]) <= raio;
 }
 const iconeJogador = () => L.divIcon({ className: 'marcador', iconSize: [40, 40], iconAnchor: [20, 20],
-  html: `${P.niv && bandeiraComigo() ? `<div class="bandJog">${svgBandeira(estandarte())}</div>` : ''}<div class="avatar${avatarPago(P.avatar) ? ' premium' : ''}" style="background:${P.cor}">${svgAvatar(P.avatar, P.cor)}</div><div class="etiqueta">${esc(P.nome)}</div>` });
+  html: `${P.niv && bandeiraComigo() ? `<div class="bandJog">${svgBandeira(estandarte())}</div>` : ''}<div class="avatar mold-${P.moldura || 'branca'}" style="background:${P.cor}">${svgAvatar(P.avatar, P.cor)}</div><div class="etiqueta">${esc(P.nome)}</div>` });
 
 // Com o ecrã desligado ou o jogo em segundo plano, o telemóvel não dá o GPS à página.
 // Quando o GPS volta (ou se reabre o jogo), conta-se o caminho feito entretanto EM LINHA RETA,
@@ -1063,6 +1107,18 @@ function tick() {
   if (escolhendoCasa) atualizarEscolhaCasa();
   guardar(); if (ONLINE) redeGravar(); atualizarHud(); desenharFeiras();
   $('zona').textContent = texto; $('zona').classList.toggle('escondido', !texto || !!escolhendoCasa);
+  // as barras de cima ficam logo por baixo do HUD (no telemóvel o HUD é mais alto)
+  $('zona').style.top = Math.max(158, document.querySelector('.hud').getBoundingClientRect().bottom + 8) + 'px';
+  // 🔨 em casa: o que está a ser construído e quanto falta
+  const oz = $('obraZona');
+  if (P.obra && !P.obra.ini) P.obra.ini = agora();
+  if (P.obra && P.casa && presente(P.casa, RAIO_CASA) && !escolhendoCasa) {
+    const C = CONSTRUCOES[P.obra.k] || {}, total = Math.max(1, P.obra.fim - P.obra.ini), feito = Math.min(1, Math.max(0, (agora() - P.obra.ini) / total));
+    oz.innerHTML = `🔨 ${C.icone || ''} ${C.nome || P.obra.k} nível ${P.obra.nv} · faltam ${fmtTempo(Math.max(0, P.obra.fim - agora()))}<div class="barra ouro"><div style="width:${feito * 100}%"></div></div>`;
+    oz.style.top = ($('zona').classList.contains('escondido') ? parseFloat($('zona').style.top) : $('zona').offsetTop + $('zona').offsetHeight + 6) + 'px';
+    oz.classList.remove('escondido');
+  } else oz.classList.add('escondido');
+  atualizarBotaoBaus();   // 🧰
   if (aberto) render();
 }
 
@@ -1090,7 +1146,7 @@ function atualizarHud() {
   $('hudEnergiaTxt').textContent = `🏛️ POIs ${meusFora().length}/${maxEdificiosNivel(nivel())}${meus().length > meusFora().length ? ` +${meus().length - meusFora().length} 🗼` : ''}${P.anexando ? ' (+1 a anexar)' : ''} · ⚡ ${P.energia}/${energiaMax()} · +${Math.round(regenHora() * 10) / 10}/h · 😊 ${alegria()}${alegria() > 0 ? ` (+${Math.round(alegria() * ALEGRIA_PRODUCAO * 100)}% produção)` : ''} · 🧱 ${totalMat()}/${capMat()} · 🍞 ${Math.floor(totalComida())}/${capComida()}`;
   $('hudEnergia').style.width = (P.energia / energiaMax() * 100) + '%';
   $('hudRecursos').innerHTML = REC.filter(k => (k !== 'pao' || eHumano() || P.r.pao) && (k !== 'peixe' || podePescar() || P.r.peixe)).map(k => `<span>${ic(k)} ${Math.floor(P.r[k])}</span>`).join('') + `<span>💎 ${P.gemas || 0}</span>`;
-  const pend = missoesDisponiveis().length + diariasDeHoje().lista.filter(x => !x.feita).length + (bauAbertoHoje() ? 0 : 1);
+  const pend = missoesDisponiveis().length + diariasDeHoje().lista.filter(x => !x.feita).length;   // o baú diário conta no botão 🧰
   $('btnEsc').classList.toggle('escondido', !(eElfo() && bonus().esconderijos));
   $('badge').textContent = pend; $('badge').classList.toggle('escondido', !pend);
 }
@@ -1111,7 +1167,7 @@ $('fFechar').onclick = fechar;
 $('folha').onclick = e => { if (e.target === $('folha')) fechar(); };
 function render() {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;   // não estragar o que se está a escrever
-  const f = { poi: renderPoi, casa: renderCasa, ciencia: renderCiencia, perfil: renderPerfil, feira: renderFeira, bau: renderBau, esconderijo: renderEsconderijo }[aberto];
+  const f = { poi: renderPoi, casa: renderCasa, ciencia: renderCiencia, perfil: renderPerfil, feira: renderFeira, bau: renderBau, baus: renderBaus, esconderijo: renderEsconderijo }[aberto];
   if (f) f();   // 'escolha' e 'editar' não se redesenham sozinhas
 }
 const btn = (txt, fn, ativo = true, cls = '') => {
@@ -1586,10 +1642,7 @@ function renderPerfil() {
   cab(svgAvatar(P.avatar, P.cor), P.nome, `Militante · Nível ${n} · ${P.xp} XP${P.facao ? ' · ' + FACOES[P.facao].nome : ''}${P.niv.bandeira ? ` · 🏆 ${Math.floor(P.pontos || 0)} pontos` : ''}`);
   $('fIcone').style.background = P.cor;
   const D = diariasDeHoje(), meiaNoite = new Date(agora()); meiaNoite.setHours(24, 0, 0, 0);
-  const bauFeito = bauAbertoHoje();
-  let h = (ONLINE && R.eu ? `<div class="seccao">🌐 Online · ${esc(R.eu.email || '')}</div><div class="acoes">${btn('🏆 Ranking', abrirRanking, true, 'ok')}${btn('Sair da conta', redeSair)}</div>` : '') + htmlAparencia() + htmlBausTrilho() + `<div class="seccao">🎁 Baú diário</div>
-    <div class="linhaItem${bauFeito ? ' feita' : ''}"><span>🎁</span><span class="t">${bauFeito ? 'Já abriste o baú de hoje' : 'Tens um baú à tua espera'}
-      <small>${bauFeito ? `${P.bauPremio ? 'Deu ' + fmtRec(P.bauPremio) + ' · ' : ''}novo baú em ${fmtTempo(meiaNoite - agora())}` : `Dá ${BAU_DIARIO.quantos} destes ao calhas, ${BAU_DIARIO.quantidade} de cada: ${BAU_DIARIO.recursos.map(k => ic(k) + ' ' + RECURSOS[k].nome).join(' · ')} · e +${GEMAS_BAU} 💎`}</small></span>${bauFeito ? '' : btn('Abrir', abrirBauDiario)}</div>`;
+  let h = (ONLINE && R.eu ? `<div class="seccao">🌐 Online · ${esc(R.eu.email || '')}</div><div class="acoes">${btn('🏆 Ranking', abrirRanking, true, 'ok')}${btn('Sair da conta', redeSair)}</div>` : '') + htmlAparencia();   // 🧰 os baús estão no menu próprio
   h += `<div class="seccao">📅 Missões diárias · novas em ${fmtTempo(meiaNoite - agora())}</div>`;
   D.lista.forEach((x, i) => {
     const m = MISSOES_DIARIAS.find(y => y.id === x.id); if (!m) return;
@@ -1702,14 +1755,14 @@ function abrirEditar() {
   Object.assign(edicao, { avatar: P.avatar, cor: P.cor });
   cab('✏️', 'Editar personagem', '');
   $('fCorpo').innerHTML = `<label class="titulo">Nome</label><input id="editNome" type="text" maxlength="16" value="${esc(P.nome)}">
-    <label class="titulo">Aspeto</label><div class="grelha" id="eA"></div><label class="titulo">Cor</label><div class="grelha" id="eC"></div>
+    <label class="titulo">Aspeto</label><div class="grelha" id="eA"></div><label class="titulo">Cor</label><div class="grelha" id="eC"></div><label class="titulo">Moldura</label><div class="grelha" id="eM"></div>
     <div class="acoes">${btn('Guardar', () => {
       const nome = $('editNome').value.trim(); if (!nomeValido(nome)) return aviso('Nome inválido: mínimo 3 caracteres (letras, números, espaço, _ e -)', true);
       if (nome !== P.nome) cumprir('nome'); if (edicao.avatar !== P.avatar || edicao.cor !== P.cor) cumprir('avatar');
       P.nome = nome; P.avatar = edicao.avatar; P.cor = edicao.cor; marcador.setIcon(iconeJogador()); desenharCasa(); desenharPercurso();
       document.activeElement.blur(); aberto = 'perfil'; tick();
     }, true, 'ok')}</div>`;
-  montarCriacao('eA', 'eC', edicao);
+  montarCriacao('eA', 'eC', edicao); montarMolduras('eM');
   aberto = 'editar';
 }
 
@@ -1717,6 +1770,8 @@ $('btnCasa').onclick = () => abrir('casa');
 $('btnCiencia').onclick = () => abrir('ciencia');
 $('btnEsc').onclick = () => abrir('esconderijo');
 $('btnPerfil').onclick = () => abrir('perfil');
+$('btnBaus').onclick = () => abrir('baus');
+$('btnBandeira').onclick = () => abrirEstandarte();
 $('btnCentrar').onclick = () => marcador && mapa.setView(marcador.getLatLng(), Math.max(mapa.getZoom(), 16));
 
 // ---------- Música de fundo ----------

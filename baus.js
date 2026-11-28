@@ -212,18 +212,58 @@ function renderBau() {
       <div class="nota">${n ? `Há ${n} skin(s) ${R.nome.toLowerCase()}(s) que ainda não tens: avatares e partes da bandeira.` : `Já tens todas: dá ${R.gemas} 💎.`}</div></div>
     <div class="acoes">${btn('Mais tarde', fechar)}${btn(`Aceitar missão (${T.missoes.length}/${BAUS_TRILHO.maxMissoes})`, () => aceitarMissaoBau(b), T.missoes.length < BAUS_TRILHO.maxMissoes, 'ok')}</div>`;
 }
-// Bloco do perfil
+// ---- 🧰 O menu dos baús (botão próprio no mapa): o baú diário e os baús do trilho ----
+// Botão: baú fechado; quando há um baú para abrir (o diário ou um achado no trilho) abre-se e sai uma mochila.
+function svgBotaoBau(animado) {
+  return `<svg class="${animado ? 'bauAnim' : ''}" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" width="34" height="34">
+    ${animado ? '<circle class="brilho" cx="20" cy="17" r="15" fill="#ffe066"/>' : ''}
+    <ellipse cx="20" cy="35.5" rx="14" ry="2" fill="#000" opacity=".3"/>
+    <g class="mochila">
+      <path d="M15.5 9 C15.5 5.5 24.5 5.5 24.5 9" stroke="#5a3a1e" stroke-width="1.6" fill="none"/>
+      <rect x="12.5" y="8" width="15" height="15" rx="4" fill="#3f8f4a"/><rect x="12.5" y="8" width="15" height="4" rx="2" fill="#2f6f38"/>
+      <path d="M12.5 12 H27.5 V14.5 C24 16.5 16 16.5 12.5 14.5 Z" fill="#4fa95a"/>
+      <rect x="16" y="17" width="8" height="5" rx="1.5" fill="#2f6f38"/><circle cx="20" cy="14.8" r="1" fill="#f2c94c"/>
+    </g>
+    <rect x="6" y="19" width="28" height="15" rx="2" fill="#9c6b3c"/><rect x="6" y="19" width="28" height="4" fill="#6e4523" opacity=".55"/>
+    <rect x="11" y="19" width="3" height="15" fill="#c9a227"/><rect x="26" y="19" width="3" height="15" fill="#c9a227"/>
+    <rect x="17" y="21" width="6" height="6" rx="1" fill="#f2c94c" stroke="#6e4523" stroke-width=".6"/>
+    <g class="tampa"><path d="M6 19 C6 11 34 11 34 19 Z" fill="#b5834e"/><path d="M9 16 C11 13.5 16 12.5 20 12.5" stroke="#fff" stroke-opacity=".4" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <rect x="11" y="13.2" width="3" height="5.8" fill="#c9a227"/><rect x="26" y="13.2" width="3" height="5.8" fill="#c9a227"/></g>
+    ${animado ? '<path class="faisca" d="M33 6 l1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1 2.5 -1 Z" fill="#fff3bf"/><path class="faisca f2" d="M7 7 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8 Z" fill="#fff3bf"/>' : ''}
+  </svg>`;
+}
+const bausParaAbrir = () => (bauAbertoHoje() ? 0 : 1) + Object.keys(trilho().achados).length;
+function atualizarBotaoBaus() {
+  const b = $('btnBaus'); if (!b || !P) return;
+  const n = bausParaAbrir(), estado = n ? 'anim' : 'parado';
+  if (b.dataset.estado !== estado) { b.dataset.estado = estado; b.innerHTML = svgBotaoBau(!!n) + '<span class="badge escondido" id="badgeBaus"></span>'; }
+  $('badgeBaus').textContent = n; $('badgeBaus').classList.toggle('escondido', !n);
+}
+function renderBaus() {
+  const feito = bauAbertoHoje(), meiaNoite = new Date(agora()); meiaNoite.setHours(24, 0, 0, 0);
+  cab('🧰', 'Baús', 'O baú diário e os baús que achas nos trilhos');
+  let h = `<div class="seccao">🎁 Baú diário</div>
+    <div class="linhaItem${feito ? ' feita' : ''}"><span class="miniBau">${svgBotaoBau(!feito)}</span><span class="t">${feito ? 'Já abriste o baú de hoje' : 'Tens um baú à tua espera'}
+      <small>${feito ? `${P.bauPremio ? 'Deu ' + fmtRec(P.bauPremio) + ' · ' : ''}novo baú em ${fmtTempo(meiaNoite - agora())}` : `Dá ${BAU_DIARIO.quantos} destes ao calhas, ${BAU_DIARIO.quantidade} de cada: ${BAU_DIARIO.recursos.map(k => ic(k) + ' ' + RECURSOS[k].nome).join(' · ')} · e +${GEMAS_BAU} 💎`}</small></span>${feito ? '' : btn('Abrir', abrirBauDiario, true, 'ok')}</div>`;
+  $('fCorpo').innerHTML = h + htmlBausTrilho();
+}
 function htmlBausTrilho() {
   const T = trilho(), c = concelhoAtual(), lista = c ? bausDoDia(c, T.dia) : [];
-  const achados = lista.filter(b => T.achados[b.id] || T.missoes.some(m => m.id === b.id)).length;
-  let h = `<div class="seccao">🧰 Baús do trilho${c ? ' · ' + esc(c) : ''} · ${achados}/${lista.length} achados hoje</div>`;
-  if (!T.missoes.length) h += `<div class="nota">Há ${lista.length} baús escondidos nas zonas verdes e nos monumentos grandes deste concelho (6 comuns, 3 raros e 1 lendário, novos todos os dias). Descobres um a menos de ${BAUS_TRILHO.raioDescobrir} m.</div>`;
+  const porAceitar = lista.filter(b => T.achados[b.id]);
+  let h = `<div class="seccao">🧭 Baús do trilho${c ? ' · ' + esc(c) : ''}</div>`;
+  if (!T.missoes.length && !porAceitar.length) h += `<div class="nota">Há ${lista.length} baús escondidos nas zonas verdes e nos monumentos grandes deste concelho (6 comuns, 3 raros e 1 lendário, novos todos os dias). A menos de ${BAUS_TRILHO.raioPressentir} m o jogo avisa; a menos de ${BAUS_TRILHO.raioDescobrir} m descobres o baú.</div>`;
+  for (const b of porAceitar) {
+    const R = BAUS_TRILHO.raridades[b.raridade];
+    h += `<div class="linhaItem"><span class="miniBau">${svgBau(b.raridade)}</span><span class="t">Baú ${R.nome.toLowerCase()} achado
+      <small>${textoMissao(b.missao, b.missao.tipo === 'andar' && usaPassos())} · desaparece à meia-noite</small></span>${btn('Ver', () => abrir('bau', b), true, 'ok')}</div>`;
+  }
   for (const m of T.missoes) {
     const R = BAUS_TRILHO.raridades[m.raridade], v = progressoMissao(m), a = alvoMissao(m);
     h += `<div class="linhaItem"><span class="miniBau">${svgBau(m.raridade)}</span><span class="t">${textoMissao(m.missao, m.passos)}
       <small>${fmtProgMissao(m, v)} / ${fmtProgMissao(m, a)} · faltam ${fmtTempo(Math.max(0, m.fim - agora()))}</small>
       <div class="barra ouro" style="margin-top:4px"><div style="width:${v / a * 100}%"></div></div></span><span class="xp">${R.nome}</span></div>`;
   }
-  if (T.premios.length) h += `<div class="nota">Último: ${BAUS_TRILHO.raridades[T.premios[0].raridade].icone} ${T.premios[0].premio}</div>`;
+  if (T.premios.length) h += `<div class="seccao">🎁 Últimos prémios</div>` + T.premios.slice(0, 5).map(p =>
+    `<div class="nota">${BAUS_TRILHO.raridades[p.raridade].icone} ${BAUS_TRILHO.raridades[p.raridade].nome} · ${p.premio}</div>`).join('');
   return h;
 }
