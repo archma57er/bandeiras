@@ -56,6 +56,13 @@
   .opB { padding: 4px; background: #3a4230; }
   .previewBandeira { width: 170px; height: 170px; margin: 0 auto; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
   .miniBandeira { width: 42px; height: 42px; flex-shrink: 0; }
+  /* 🧰 baús do trilho */
+  .pinBau { background: none; border: none; }
+  .pinBau .bau { width: 38px; height: 38px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); animation: bauPula 1.6s ease-in-out infinite; }
+  .pinBau .lendario { animation-duration: 1s; }
+  @keyframes bauPula { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .previewBau { width: 110px; height: 110px; margin: 0 auto 8px; }
+  .miniBau { width: 32px; height: 32px; flex-shrink: 0; }
 
   #jogo { position: fixed; inset: 0; }
   #mapa { position: absolute; inset: 0; background: #2b2f26; }
@@ -244,6 +251,8 @@
 <script src="construcoes.js"></script>
 <script src="ciencia.js"></script>
 <script src="visual.js"></script>
+<script src="nevoa.js"></script>
+<script src="baus.js"></script>
 <script src="config-online.js"></script>
 <script src="rede.js"></script>
 <script>
@@ -660,6 +669,7 @@ function moverPara(latlng, precisao = 0, velGps = null) {
     }
     juntarAoPercurso(posAtual, latlng);
     const carro = !modoTeste && (emPausa ? d / pausaS > VEL_CARRO : deCarro(d, velGps));
+    carroAgora = carro; revelarCaminho(posAtual, latlng, carro);   // 🌫️ limpa a névoa por onde passaste
     P.distancia += d;
     if (carro) P.distanciaCarro = (P.distanciaCarro || 0) + d;
     else { progDiaria('metros', d); elfosAndar(d, latlng, emPausa); }
@@ -698,7 +708,7 @@ function verPins() {
   cont.classList.toggle('longe', z === 13 || z === 14); cont.classList.toggle('muitoLonge', z < 13);
   const vista = mapa.getBounds().pad(.3);
   for (const p of POIS) {
-    const m = pins[p.id], dentro = vista.contains([p.lat, p.lng]);
+    const m = pins[p.id], dentro = vista.contains([p.lat, p.lng]) && poiVisivel(p);   // 🌫️ na névoa escura não se veem
     if (dentro && !mapa.hasLayer(m)) m.addTo(mapa); else if (!dentro && mapa.hasLayer(m)) m.remove();
   }
 }
@@ -936,7 +946,7 @@ function simular(t1) {
   if (!P.consumo.proximo && nivel() >= NIVEL_CONSUMO) { P.consumo.proximo = t1 + DIA; aviso(`Nível ${NIVEL_CONSUMO}: passas a consumir ${fmtRec(CONSUMO_DIARIO)} por dia`); }
   // Obra terminada
   if (P.obra && P.obra.fim <= t1) {
-    P.niv[P.obra.k] = P.obra.nv; darXp(XP_POR_CONSTRUCAO);
+    P.niv[P.obra.k] = P.obra.nv; darXp(XP_POR_CONSTRUCAO); P.contObras = (P.contObras || 0) + 1;   // 🧰 missões de construir
     aviso(`🔨 ${CONSTRUCOES[P.obra.k].icone} ${CONSTRUCOES[P.obra.k].nome} nível ${P.obra.nv} pronto · +${XP_POR_CONSTRUCAO} XP`);
     if (P.obra.k === 'bandeira') { P.bandeira = 'casa'; desenharCasa(); }
     if (P.obra.k === 'sede') { P.cla = P.cla || { desde: t1 }; aviso('🏰 Sede pronta · escolhe o tipo e o nome do teu clã na folha da casa 🏠'); }
@@ -1005,7 +1015,7 @@ function tick() {
     if (c.energiaAnexar !== 0) { const passo = minPorEnergiaAnexar() * MIN, b = Math.floor(e.ms / passo) - Math.floor(antes / passo); if (b > 0) ajustarEnergia(-b); }
     texto = `${c.icone} A anexar ${p.nome} · ${fmtTempo(e.ms)} / ${horasAnexarDe(c)}h`;
     if (e.ms >= horasAnexarDe(c) * HORA) {
-      e.dono = true; e.acc = 0; P.anexando = null; darXp(XP_POR_ANEXAR); if (ONLINE) redeAnexar([p.id]);   // 🌐 confirma no servidor
+      e.dono = true; e.acc = 0; P.anexando = null; darXp(XP_POR_ANEXAR); P.contAnexar = (P.contAnexar || 0) + 1; if (ONLINE) redeAnexar([p.id]);   // 🌐 confirma no servidor
       if (c.produz.comida) cumprir('comida');
       atualizarPin(p);
       aviso(`🏆 Anexaste ${p.nome}! +${XP_POR_ANEXAR} XP`);
@@ -1045,6 +1055,9 @@ function tick() {
     aviso(msg); P.nivelVisto = n; ajustarEnergia(0);
   }
   verConquistas();   // 🏅
+  if (mapa && P.nevoa) { revelarSempre(); cienciaNevoa(); }   // 🌫️
+  const dicaBau = mapa ? verBausTrilho() : '';   // 🧰
+  if (!texto) texto = dicaBau;
 
   if (silencioso) return;
   if (escolhendoCasa) atualizarEscolhaCasa();
@@ -1098,7 +1111,7 @@ $('fFechar').onclick = fechar;
 $('folha').onclick = e => { if (e.target === $('folha')) fechar(); };
 function render() {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;   // não estragar o que se está a escrever
-  const f = { poi: renderPoi, casa: renderCasa, ciencia: renderCiencia, perfil: renderPerfil, feira: renderFeira, esconderijo: renderEsconderijo }[aberto];
+  const f = { poi: renderPoi, casa: renderCasa, ciencia: renderCiencia, perfil: renderPerfil, feira: renderFeira, bau: renderBau, esconderijo: renderEsconderijo }[aberto];
   if (f) f();   // 'escolha' e 'editar' não se redesenham sozinhas
 }
 const btn = (txt, fn, ativo = true, cls = '') => {
@@ -1574,7 +1587,7 @@ function renderPerfil() {
   $('fIcone').style.background = P.cor;
   const D = diariasDeHoje(), meiaNoite = new Date(agora()); meiaNoite.setHours(24, 0, 0, 0);
   const bauFeito = bauAbertoHoje();
-  let h = (ONLINE && R.eu ? `<div class="seccao">🌐 Online · ${esc(R.eu.email || '')}</div><div class="acoes">${btn('🏆 Ranking', abrirRanking, true, 'ok')}${btn('Sair da conta', redeSair)}</div>` : '') + htmlAparencia() + `<div class="seccao">🎁 Baú diário</div>
+  let h = (ONLINE && R.eu ? `<div class="seccao">🌐 Online · ${esc(R.eu.email || '')}</div><div class="acoes">${btn('🏆 Ranking', abrirRanking, true, 'ok')}${btn('Sair da conta', redeSair)}</div>` : '') + htmlAparencia() + htmlBausTrilho() + `<div class="seccao">🎁 Baú diário</div>
     <div class="linhaItem${bauFeito ? ' feita' : ''}"><span>🎁</span><span class="t">${bauFeito ? 'Já abriste o baú de hoje' : 'Tens um baú à tua espera'}
       <small>${bauFeito ? `${P.bauPremio ? 'Deu ' + fmtRec(P.bauPremio) + ' · ' : ''}novo baú em ${fmtTempo(meiaNoite - agora())}` : `Dá ${BAU_DIARIO.quantos} destes ao calhas, ${BAU_DIARIO.quantidade} de cada: ${BAU_DIARIO.recursos.map(k => ic(k) + ' ' + RECURSOS[k].nome).join(' · ')} · e +${GEMAS_BAU} 💎`}</small></span>${bauFeito ? '' : btn('Abrir', abrirBauDiario)}</div>`;
   h += `<div class="seccao">📅 Missões diárias · novas em ${fmtTempo(meiaNoite - agora())}</div>`;
@@ -1620,6 +1633,8 @@ function renderPerfil() {
     <div class="stat"><div class="v">${meusFora().length}/${maxEdificiosNivel(n)}${meus().length > meusFora().length ? ` +${meus().length - meusFora().length} 🗼` : ''}</div><div class="r">🏛️ POIs anexados (+ no território)</div></div>
     <div class="stat"><div class="v">${fmtDist(P.distancia - (P.distanciaCarro || 0))}</div><div class="r">👣 A pé${P.distanciaCarro ? ` · 🚗 ${fmtDist(P.distanciaCarro)} de carro` : ''}</div></div>
     <div class="stat"><div class="v">${fmtDist(Math.min(carroHoje().m, KM_CARRO_XP_DIA * 1000))} / ${KM_CARRO_XP_DIA} km</div><div class="r">🚗 De carro hoje com XP</div></div>
+    ${(() => { const A = areasNevoa(); return `<div class="stat"><div class="v">${fmtKm2(A.descoberto)}</div><div class="r">🌫️ Mapa descoberto</div></div>
+    <div class="stat"><div class="v">${fmtKm2(A.visivel)}</div><div class="r">👁️ Sem névoa (24 h) · ${NEVOA.cienciaPor} 🔬 por ${NEVOA.km2Por} km² à meia-noite${P.nevoaResto ? ` · guardado ${fmtKm2(P.nevoaResto)}` : ''}</div></div>`; })()}
     ${P.passos ? `<div class="stat"><div class="v">${(P.passos.dia === diaDe(agora()) ? P.passos.hoje : 0).toLocaleString('pt-PT')}</div><div class="r">👟 Passos hoje · ${XP_POR_PASSOS} XP por ${PASSOS_BLOCO}</div></div>` : ''}
     <div class="stat"><div class="v">${POIS.filter(p => est(p.id).recon).length}</div><div class="r">🔍 Reconhecimentos</div></div></div>
     <div class="nota">${P.consumo.proximo ? `Próximo consumo (${fmtRec(consumoDia())}) em ${fmtTempo(P.consumo.proximo - agora())}${P.consumo.diasFome ? ` · ⚠️ ${P.consumo.diasFome} dia(s) sem comida` : ''}` : `Consumo diário a partir do nível ${NIVEL_CONSUMO}.`}</div>
@@ -1768,7 +1783,7 @@ function iniciarJogo() {
   const lim = desenharFronteiras();
   mapa.setMaxBounds(lim.pad(.15));
   mapa.setView(P.pos, 15);
-  desenharNatureza(); desenharPois(); desenharCasa(); atualizarTerritorio(); desenharEsconderijos(); desenharPercurso();
+  desenharNatureza(); desenharPois(); desenharCasa(); atualizarTerritorio(); desenharEsconderijos(); desenharPercurso(); iniciarNevoa(); setTimeout(desenharBausTrilho, 1500);
   if (PEDIU_TESTE) ativarModoTeste('Modo de teste'); else iniciarGps();
   setInterval(tick, 1000);
   if (ONLINE) {   // 🌐 grava já, lê os outros jogadores e repete de minuto a minuto; grava também ao sair

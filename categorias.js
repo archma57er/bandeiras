@@ -137,6 +137,11 @@ const CATEGORIAS = [
   },
 ];
 
+// ×2 (28/11): os POIs dão o DOBRO dos recursos por ciclo e, por isso, também guardam o dobro
+// (os ciclos, as horas de anexar e o tempo que acumulam ficam iguais).
+const MULT_PRODUCAO_POI = 2;
+for (const c of CATEGORIAS) for (const k in c.produz) c.produz[k] *= MULT_PRODUCAO_POI;
+
 const categoriaPorId = id => CATEGORIAS.find(c => c.id === id);
 const classificar = el => { const c = CATEGORIAS.find(c => c.teste(el.t, el)); return c ? c.id : null; };
 

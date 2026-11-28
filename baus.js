@@ -1,0 +1,229 @@
+// =====================================================================
+//  🧰 Baús do trilho (missões de descoberta)
+//  · Todos os dias, em cada concelho, aparecem 10 baús em sítios ao calhas das zonas verdes
+//    (matas, parques, pinhais) e dos monumentos grandes: 6 comuns, 3 raros e 1 lendário.
+//    São iguais para todos os jogadores (dependem só do dia e do concelho).
+//  · Estão escondidos: descobres um quando passas a menos de 40 m. A menos de 250 m o jogo avisa que há um perto.
+//  · Para o abrir aceitas uma missão: andar (km, ou passos na app), reconhecer, anexar ou construir, num prazo.
+//    Quanto mais raro, mais difícil. Se o prazo acabar, o baú perde-se. No máximo 3 missões de baú ao mesmo tempo.
+//  · Prémio: uma skin (avatar ou parte da bandeira) dessa raridade que ainda não tenhas, e XP.
+//    Se já tiveres todas, dá 💎.
+//  Usa as variáveis e funções do jogo (P, agora, posAtual, mapa, NATUREZA, POIS, aviso…).
+// =====================================================================
+const BAUS_TRILHO = {
+  porConcelho: { comum: 6, raro: 3, lendario: 1 },
+  raioDescobrir: 40, raioPressentir: 250, maxMissoes: 3, passosPorKm: 1300,
+  raridades: {
+    comum:    { nome: 'Comum',    icone: '🧰', cor: '#9c6b3c', xp: 10, gemas: 5,
+      missoes: [{ tipo: 'andar', alvo: 1000, horas: 24 }, { tipo: 'reconhecer', alvo: 2, horas: 24 }, { tipo: 'anexar', alvo: 1, horas: 48 }] },
+    raro:     { nome: 'Raro',     icone: '💠', cor: '#2f80c0', xp: 25, gemas: 15,
+      missoes: [{ tipo: 'andar', alvo: 3000, horas: 24 }, { tipo: 'reconhecer', alvo: 5, horas: 48 }, { tipo: 'anexar', alvo: 2, horas: 72 }, { tipo: 'construir', alvo: 1, horas: 72 }] },
+    lendario: { nome: 'Lendário', icone: '👑', cor: '#c9a227', xp: 60, gemas: 40,
+      missoes: [{ tipo: 'andar', alvo: 8000, horas: 48 }, { tipo: 'reconhecer', alvo: 12, horas: 72 }, { tipo: 'anexar', alvo: 4, horas: 168 }, { tipo: 'construir', alvo: 2, horas: 168 }] },
+  },
+};
+
+// ---- Números ao calhas, mas iguais para todos (semente = dia + concelho) ----
+function aleatorioDe(texto) {
+  let h = 2166136261; for (const ch of texto) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1e6) / 1e6; };
+}
+
+// ---- Onde podem aparecer: zonas verdes e monumentos grandes de cada concelho ----
+let zonasBau = null;
+function zonasDoConcelho(c) {
+  if (!zonasBau) {
+    zonasBau = {};
+    for (const n of (typeof NATUREZA !== 'undefined' ? NATUREZA : [])) (zonasBau[n.c] ||= []).push({ anel: n.a, b: n.b, peso: Math.sqrt(n.ha || 1) });
+    for (const p of POIS) if (p.cat === 'monumento-grande' && p.geo && p.concelho)
+      for (const a of p.geo.areas || []) if (a.length > 2) {
+        const la = a.map(x => x[0]), ln = a.map(x => x[1]);
+        (zonasBau[p.concelho] ||= []).push({ anel: a, b: [Math.min(...la), Math.min(...ln), Math.max(...la), Math.max(...ln)], peso: 8 });
+      }
+  }
+  return zonasBau[c] || [];
+}
+function pontoNaZona(z, rnd) {
+  const anel = [...z.anel, z.anel[0]];
+  for (let t = 0; t < 40; t++) {
+    const lat = z.b[0] + (z.b[2] - z.b[0]) * rnd(), lng = z.b[1] + (z.b[3] - z.b[1]) * rnd();
+    if (dentroDeTrocos(lat, lng, [anel])) return [lat, lng];
+  }
+  return z.anel[Math.floor(rnd() * z.anel.length)];
+}
+// Os 10 baús de um concelho num dia
+const cacheBaus = {};
+function bausDoDia(concelho, dia) {
+  const chave = concelho + '|' + dia;
+  if (cacheBaus[chave]) return cacheBaus[chave];
+  const zonas = zonasDoConcelho(concelho), rnd = aleatorioDe('bau:' + chave), lista = [];
+  if (zonas.length) {
+    const total = zonas.reduce((t, z) => t + z.peso, 0);
+    const raridades = Object.entries(BAUS_TRILHO.porConcelho).flatMap(([r, n]) => Array(n).fill(r));
+    raridades.forEach((r, i) => {
+      // há zonas verdes que passam a fronteira: o baú tem de ficar MESMO dentro do concelho
+      let lat, lng;
+      for (let t = 0; t < 12; t++) {
+        let x = rnd() * total, z = zonas[0];
+        for (const zz of zonas) { x -= zz.peso; if (x <= 0) { z = zz; break; } }
+        [lat, lng] = pontoNaZona(z, rnd);
+        if (concelhoDe(lat, lng, CONCELHOS) === concelho) break;
+      }
+      const op = BAUS_TRILHO.raridades[r].missoes;
+      lista.push({ id: `${dia}:${concelho}:${i}`, raridade: r, lat, lng, missao: op[Math.floor(rnd() * op.length)] });
+    });
+  }
+  return (cacheBaus[chave] = lista);
+}
+
+// ---- Em que concelho estás (só se volta a calcular quando andas mais de 300 m) ----
+let concelhoAqui = null, concelhoPos = null;
+function concelhoAtual() {
+  if (!posAtual) return null;
+  if (!concelhoPos || posAtual.distanceTo(concelhoPos) > 300) { concelhoPos = posAtual; concelhoAqui = concelhoDe(posAtual.lat, posAtual.lng, CONCELHOS); }
+  return concelhoAqui;
+}
+
+// ---- Estado do jogador ----
+// P.trilho = { dia, achados: { id: true }, missoes: [ { id, raridade, missao, base, inicio, fim } ], premios: [...] }
+function trilho() {
+  const hoje = diaDe(agora());
+  P.trilho = P.trilho || { dia: hoje, achados: {}, missoes: [], premios: [] };
+  if (P.trilho.dia !== hoje) { P.trilho.dia = hoje; P.trilho.achados = {}; }   // os baús achados e não aceites desaparecem à meia-noite
+  return P.trilho;
+}
+const bausHoje = () => { const c = concelhoAtual(); return c ? bausDoDia(c, trilho().dia) : []; };
+const metrosAPe = () => P.distancia - (P.distanciaCarro || 0);
+const usaPassos = () => typeof passosAtivos !== 'undefined' && passosAtivos && !!P.passos;
+// Contadores que as missões usam (o valor no início guarda-se; o progresso é a diferença)
+function contador(tipo, emPassos) {
+  if (tipo === 'andar') return emPassos ? P.passos.total : metrosAPe();
+  if (tipo === 'reconhecer') { let n = 0; for (const e of Object.values(P.pois)) if (e.recon) n++; return n; }
+  if (tipo === 'anexar') return P.contAnexar || 0;
+  if (tipo === 'construir') return P.contObras || 0;
+  return 0;
+}
+const alvoMissao = m => m.missao.tipo === 'andar' && m.passos ? Math.round(m.missao.alvo / 1000 * BAUS_TRILHO.passosPorKm) : m.missao.alvo;
+const progressoMissao = m => Math.min(alvoMissao(m), Math.max(0, contador(m.missao.tipo, m.passos) - m.base));
+function textoMissao(missao, passos) {
+  const a = missao.alvo, prazo = missao.horas >= 48 ? `${missao.horas / 24} dias` : `${missao.horas} h`;
+  return ({
+    andar: passos ? `Dar ${Math.round(a / 1000 * BAUS_TRILHO.passosPorKm).toLocaleString('pt-PT')} passos` : `Andar ${fmtDist(a)} a pé`,
+    reconhecer: `Fazer ${a} reconhecimento${a > 1 ? 's' : ''}`,
+    anexar: `Anexar ${a} POI${a > 1 ? 's' : ''}`,
+    construir: `Acabar ${a} construç${a > 1 ? 'ões' : 'ão'} (casa, edifícios, torres…)`,
+  })[missao.tipo] + ` em ${prazo}`;
+}
+const fmtProgMissao = (m, v) => m.missao.tipo === 'andar' && !m.passos ? fmtDist(v) : Math.floor(v).toLocaleString('pt-PT');
+
+// ---- Prémios: skins dessa raridade ----
+// Comum: o que custa até 15 💎 · Raro: 20 a 30 💎 e as exclusivas raras · Lendário: 40 💎 ou mais e as exclusivas lendárias
+function skinsDaRaridade(r) {
+  const preco = d => d && d.gemas || 0, cabe = p => r === 'comum' ? p > 0 && p <= 15 : r === 'raro' ? p >= 20 && p <= 30 : p >= 40;
+  const lista = [];
+  for (const [id, A] of Object.entries(AVATARES_DEF)) if (A.gemas && cabe(A.gemas)) lista.push({ cat: 'avatar', id, nome: `avatar ${A.nome}` });
+  for (const [cat, partes] of Object.entries(PARTES_BANDEIRA)) for (const [id, it] of Object.entries(partes)) {
+    if (!it.desb) continue;
+    if ((it.desb.bau === r) || (it.desb.gemas && cabe(preco(it.desb)))) lista.push({ cat, id, nome: `${NOMES_PARTE[cat].toLowerCase()} «${it.nome}»` });
+  }
+  return lista.filter(s => !(P.compras || []).includes(s.cat + ':' + s.id));
+}
+function abrirBauTrilho(m) {
+  const R = BAUS_TRILHO.raridades[m.raridade], T = trilho();
+  T.missoes = T.missoes.filter(x => x !== m);
+  const op = skinsDaRaridade(m.raridade), rnd = aleatorioDe(m.id + ':premio');
+  let premio;
+  if (op.length) { const s = op[Math.floor(rnd() * op.length)]; (P.compras = P.compras || []).push(s.cat + ':' + s.id); premio = `🎨 ${s.nome}`; }
+  else { P.gemas = (P.gemas || 0) + R.gemas; premio = `💎 ${R.gemas} gemas (já tinhas todas as skins desta raridade)`; }
+  darXp(R.xp);
+  T.premios.unshift({ raridade: m.raridade, premio, t: agora() }); T.premios = T.premios.slice(0, 10);
+  P.bausAbertos = (P.bausAbertos || 0) + 1;
+  aviso(`${R.icone} Baú ${R.nome.toLowerCase()} aberto! ${premio} · +${R.xp} XP`);
+  if (typeof redesenharBandeira === 'function') redesenharBandeira();
+}
+
+// ---- Todos os segundos (tick): descobrir baús, ver missões, devolver a dica para a barra de cima ----
+let ultimaVerMissoes = 0;
+function verBausTrilho() {
+  if (!P || !posAtual) return '';
+  const T = trilho(), lista = bausHoje();
+  let dica = '', perto = Infinity;
+  for (const b of lista) {
+    if (T.achados[b.id] || T.missoes.some(m => m.id === b.id)) continue;
+    const d = posAtual.distanceTo([b.lat, b.lng]);
+    if (d <= BAUS_TRILHO.raioDescobrir) {
+      T.achados[b.id] = true; const R = BAUS_TRILHO.raridades[b.raridade];
+      aviso(`${R.icone} Descobriste um baú ${R.nome.toLowerCase()}! Toca nele no mapa para veres a missão`);
+      desenharBausTrilho();
+    } else perto = Math.min(perto, d);
+  }
+  if (perto <= BAUS_TRILHO.raioPressentir) dica = `✨ Há um baú escondido a menos de ${BAUS_TRILHO.raioPressentir} m · procura-o`;
+  // missões: concluídas abrem o baú; fora de prazo perdem-se
+  if (Date.now() - ultimaVerMissoes > 3000) {
+    ultimaVerMissoes = Date.now();
+    for (const m of [...T.missoes]) {
+      if (progressoMissao(m) >= alvoMissao(m)) abrirBauTrilho(m);
+      else if (agora() > m.fim) { T.missoes = T.missoes.filter(x => x !== m); aviso(`⌛ O baú ${BAUS_TRILHO.raridades[m.raridade].nome.toLowerCase()} perdeu-se: o prazo da missão acabou`, true); }
+    }
+  }
+  return dica;
+}
+function aceitarMissaoBau(b) {
+  const T = trilho();
+  if (T.missoes.length >= BAUS_TRILHO.maxMissoes) return aviso(`🧰 Já tens ${BAUS_TRILHO.maxMissoes} missões de baú · acaba uma primeiro`, true);
+  const passos = b.missao.tipo === 'andar' && usaPassos();
+  T.missoes.push({ id: b.id, raridade: b.raridade, missao: b.missao, passos, base: contador(b.missao.tipo, passos), inicio: agora(), fim: agora() + b.missao.horas * HORA });
+  delete T.achados[b.id];
+  aviso(`🧰 Missão aceite: ${textoMissao(b.missao, passos)}`);
+  desenharBausTrilho(); fechar(); tick();
+}
+
+// ---- Desenho: o baú (SVG) e os baús achados no mapa ----
+function svgBau(r) {
+  const R = BAUS_TRILHO.raridades[r], c = R.cor, esc = tom(c, -.4), cla = tom(c, .35), metal = r === 'comum' ? '#c9a227' : r === 'raro' ? '#e6eef2' : '#fff1b8';
+  return `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+    ${r === 'lendario' ? '<circle cx="16" cy="17" r="15" fill="#ffe066" opacity=".35"/>' : r === 'raro' ? '<circle cx="16" cy="17" r="14" fill="#74c0fc" opacity=".3"/>' : ''}
+    <ellipse cx="16" cy="28.5" rx="12" ry="2" fill="#000" opacity=".3"/>
+    <rect x="4" y="14" width="24" height="13" rx="2" fill="${c}"/><rect x="4" y="14" width="24" height="4" fill="${esc}" opacity=".5"/>
+    <path d="M4 14 C4 7 28 7 28 14 Z" fill="${cla}"/><path d="M7 12 C9 9 14 8.5 17 8.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <rect x="9" y="8.3" width="2.4" height="18.7" fill="${metal}"/><rect x="20.6" y="8.3" width="2.4" height="18.7" fill="${metal}"/>
+    <rect x="13.5" y="15" width="5" height="6" rx="1" fill="${metal}" stroke="${esc}" stroke-width=".6"/><circle cx="16" cy="17.6" r=".9" fill="${esc}"/>
+    ${r === 'lendario' ? '<path d="M16 2 L17 5 L20 5 L17.6 6.8 L18.5 9.6 L16 8 L13.5 9.6 L14.4 6.8 L12 5 L15 5 Z" fill="#fff3bf"/>' : ''}
+  </svg>`;
+}
+let camadaBausTrilho = null;
+function desenharBausTrilho() {
+  if (!mapa) return;
+  if (camadaBausTrilho) mapa.removeLayer(camadaBausTrilho);
+  const T = trilho();
+  camadaBausTrilho = L.layerGroup(bausHoje().filter(b => T.achados[b.id]).map(b => L.marker([b.lat, b.lng], { zIndexOffset: 500,
+    icon: L.divIcon({ className: 'pinBau', iconSize: [38, 38], iconAnchor: [19, 32], html: `<div class="bau ${b.raridade}">${svgBau(b.raridade)}</div>` }) })
+    .on('click', ev => { L.DomEvent.stopPropagation(ev); abrir('bau', b); }))).addTo(mapa);
+}
+// Folha de um baú achado
+function renderBau() {
+  const b = alvo, R = BAUS_TRILHO.raridades[b.raridade], T = trilho(), passos = b.missao.tipo === 'andar' && usaPassos();
+  cab(R.icone, `Baú ${R.nome.toLowerCase()}`, 'Achado no trilho · desaparece à meia-noite se não aceitares a missão');
+  const n = skinsDaRaridade(b.raridade).length;
+  $('fCorpo').innerHTML = `<div class="previewBau">${svgBau(b.raridade)}</div>
+    <div class="bloco"><div class="r">🎯 Missão para o abrir</div><div class="v">${textoMissao(b.missao, passos)}</div>
+      <div class="nota">Conta a partir de quando aceitas. Se o prazo acabar, o baú perde-se.</div></div>
+    <div class="bloco"><div class="r">🎁 Prémio</div><div class="v">Uma skin ${R.nome.toLowerCase()} · +${R.xp} XP</div>
+      <div class="nota">${n ? `Há ${n} skin(s) ${R.nome.toLowerCase()}(s) que ainda não tens: avatares e partes da bandeira.` : `Já tens todas: dá ${R.gemas} 💎.`}</div></div>
+    <div class="acoes">${btn('Mais tarde', fechar)}${btn(`Aceitar missão (${T.missoes.length}/${BAUS_TRILHO.maxMissoes})`, () => aceitarMissaoBau(b), T.missoes.length < BAUS_TRILHO.maxMissoes, 'ok')}</div>`;
+}
+// Bloco do perfil
+function htmlBausTrilho() {
+  const T = trilho(), c = concelhoAtual(), lista = c ? bausDoDia(c, T.dia) : [];
+  const achados = lista.filter(b => T.achados[b.id] || T.missoes.some(m => m.id === b.id)).length;
+  let h = `<div class="seccao">🧰 Baús do trilho${c ? ' · ' + esc(c) : ''} · ${achados}/${lista.length} achados hoje</div>`;
+  if (!T.missoes.length) h += `<div class="nota">Há ${lista.length} baús escondidos nas zonas verdes e nos monumentos grandes deste concelho (6 comuns, 3 raros e 1 lendário, novos todos os dias). Descobres um a menos de ${BAUS_TRILHO.raioDescobrir} m.</div>`;
+  for (const m of T.missoes) {
+    const R = BAUS_TRILHO.raridades[m.raridade], v = progressoMissao(m), a = alvoMissao(m);
+    h += `<div class="linhaItem"><span class="miniBau">${svgBau(m.raridade)}</span><span class="t">${textoMissao(m.missao, m.passos)}
+      <small>${fmtProgMissao(m, v)} / ${fmtProgMissao(m, a)} · faltam ${fmtTempo(Math.max(0, m.fim - agora()))}</small>
+      <div class="barra ouro" style="margin-top:4px"><div style="width:${v / a * 100}%"></div></div></span><span class="xp">${R.nome}</span></div>`;
+  }
+  if (T.premios.length) h += `<div class="nota">Último: ${BAUS_TRILHO.raridades[T.premios[0].raridade].icone} ${T.premios[0].premio}</div>`;
+  return h;
+}

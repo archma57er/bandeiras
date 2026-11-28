@@ -154,42 +154,44 @@ const avatarMini = (id, cor) => `<span class="avMini${avatarPago(id) ? ' premium
 //  A bandeira (estandarte) de cada jogador
 // =====================================================================
 // `desb`: o que a desbloqueia · null = grátis · { conq } = uma conquista · { gemas } = compra-se · { conq, facao } = só para essa fação
+// O pano desenha-se DIREITO (46 × 30, canto de cima junto ao mastro em 0,0) e depois é ondulado às fatias
+// por svgBandeira: o padrão, o emblema e a borda ondulam juntos com o pano.
+const PANO_L = 46, PANO_A = 30;
 const FORMAS_BANDEIRA = {
-  retangular: { nome: 'Retangular', desb: null, centro: [34.5, 23],
-    d: 'M11 8 C23 5 35 11 46 8 C51 6.8 55 7 58 8 L58 38 C55 37 51 36.8 46 38 C35 41 23 35 11 38 Z' },
-  cauda:      { nome: 'Cauda de andorinha', desb: { conq: 'km5' }, centro: [30, 23],
-    d: 'M11 8 C23 5 35 11 46 8 C51 6.8 55 7 58 8 L48 23 L58 38 C55 37 51 36.8 46 38 C35 41 23 35 11 38 Z' },
-  pendao:     { nome: 'Pendão', desb: { conq: 'bandeira' }, centro: [26, 23],
-    d: 'M11 8 C26 10 42 16 58 23 C42 30 26 36 11 38 Z' },
-  dentes:     { nome: 'Galhardete', desb: { gemas: 15 }, centro: [31, 23],
-    d: 'M11 8 C23 5 35 11 46 8 L58 8 L52 15.5 L58 23 L52 30.5 L58 38 L46 38 C35 41 23 35 11 38 Z' },
-  escudo:     { nome: 'Brasão', desb: { gemas: 25 }, centro: [34.5, 21],
-    d: 'M11 8 L58 8 L58 24 C58 33 48 38 34.5 41 C21 38 11 33 11 24 Z' },
+  retangular: { nome: 'Retangular', desb: null, centro: [23, 15], d: 'M0 0 H46 V30 H0 Z' },
+  cauda:      { nome: 'Cauda de andorinha', desb: { conq: 'km5' }, centro: [19.5, 15], d: 'M0 0 H46 L35 15 L46 30 H0 Z' },
+  pendao:     { nome: 'Pendão', desb: { conq: 'bandeira' }, centro: [15, 15], d: 'M0 0 C16 2 32 8 46 15 C32 22 16 28 0 30 Z' },
+  dentes:     { nome: 'Galhardete', desb: { gemas: 15 }, centro: [20.5, 15], d: 'M0 0 H46 L39.5 7.5 L46 15 L39.5 22.5 L46 30 H0 Z' },
+  escudo:     { nome: 'Brasão', desb: { gemas: 25 }, centro: [23, 14], d: 'M0 0 H46 V16 C46 25 36 30.5 23 33.5 C10 30.5 0 25 0 16 Z' },
 };
 const PADROES_BANDEIRA = {
   liso:     { nome: 'Liso', desb: null, svg: () => '' },
-  duas:     { nome: 'Duas cores', desb: null, svg: c2 => `<rect x="34.5" y="0" width="30" height="64" fill="${c2}"/>` },
-  faixa:    { nome: 'Faixa', desb: null, svg: c2 => `<rect x="0" y="18" width="64" height="10" fill="${c2}"/>` },
-  riscas:   { nome: 'Riscas', desb: { gemas: 10 }, svg: c2 => `<rect x="0" y="13" width="64" height="5" fill="${c2}"/><rect x="0" y="23" width="64" height="5" fill="${c2}"/><rect x="0" y="33" width="64" height="5" fill="${c2}"/>` },
-  diagonal: { nome: 'Diagonal', desb: { conq: 'nivel5' }, svg: c2 => `<polygon points="11,40 58,6 64,6 64,44 11,44" fill="${c2}"/>` },
-  cruz:     { nome: 'Cruz', desb: { conq: 'anexar5' }, svg: c2 => `<rect x="22" y="0" width="7" height="64" fill="${c2}"/><rect x="0" y="19.5" width="64" height="7" fill="${c2}"/>` },
-  quartos:  { nome: 'Esquartelado', desb: { conq: 'pontos100' }, svg: c2 => `<rect x="34.5" y="0" width="30" height="23" fill="${c2}"/><rect x="0" y="23" width="34.5" height="30" fill="${c2}"/>` },
-  xadrez:   { nome: 'Xadrez', desb: { conq: 'recon50' }, svg: c2 => Array.from({ length: 15 }, (_, i) => { const x = i % 5, y = Math.floor(i / 5);
-    return (x + y) % 2 ? `<rect x="${11 + x * 9.4}" y="${6 + y * 11}" width="9.5" height="11" fill="${c2}"/>` : ''; }).join('') },
-  chevron:  { nome: 'Triângulo', desb: { gemas: 10 }, svg: c2 => `<polygon points="5,4 31,23 5,42" fill="${c2}"/>` },
-  sol:      { nome: 'Disco', desb: { gemas: 15 }, svg: c2 => `<circle cx="34.5" cy="23" r="10.5" fill="${c2}"/>` },
+  duas:     { nome: 'Duas cores', desb: null, svg: c2 => `<rect x="23" y="-2" width="26" height="38" fill="${c2}"/>` },
+  faixa:    { nome: 'Faixa', desb: null, svg: c2 => `<rect x="-2" y="10" width="50" height="10" fill="${c2}"/>` },
+  riscas:   { nome: 'Riscas', desb: { gemas: 10 }, svg: c2 => [4.3, 12.9, 21.5].map(y => `<rect x="-2" y="${y}" width="50" height="4.3" fill="${c2}"/>`).join('') },
+  diagonal: { nome: 'Diagonal', desb: { conq: 'nivel5' }, svg: c2 => `<polygon points="-2,32 48,-2 48,36 -2,36" fill="${c2}"/>` },
+  cruz:     { nome: 'Cruz', desb: { conq: 'anexar5' }, svg: c2 => `<rect x="11" y="-2" width="7" height="38" fill="${c2}"/><rect x="-2" y="11.5" width="50" height="7" fill="${c2}"/>` },
+  quartos:  { nome: 'Esquartelado', desb: { conq: 'pontos100' }, svg: c2 => `<rect x="23" y="-2" width="26" height="17" fill="${c2}"/><rect x="-2" y="15" width="25" height="21" fill="${c2}"/>` },
+  xadrez:   { nome: 'Xadrez', desb: { conq: 'recon50' }, svg: c2 => Array.from({ length: 20 }, (_, i) => { const x = i % 5, y = Math.floor(i / 5);
+    return (x + y) % 2 ? `<rect x="${x * 9.2}" y="${y * 10}" width="9.25" height="10.05" fill="${c2}"/>` : ''; }).join('') },
+  chevron:  { nome: 'Triângulo', desb: { gemas: 10 }, svg: c2 => `<polygon points="-2,-2 20,15 -2,32" fill="${c2}"/>` },
+  sol:      { nome: 'Disco', desb: { gemas: 15 }, svg: c2 => `<circle cx="23" cy="15" r="10.5" fill="${c2}"/>` },
+  ondas:    { nome: 'Ondas', desb: { bau: 'raro' }, svg: c2 => [6, 14, 22].map(y => `<path d="M-2 ${y} q4 -3 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 V${y + 4} q-4 3 -8 0 t-8 0 t-8 0 t-8 0 t-8 0 t-8 0 Z" fill="${c2}"/>`).join('') },
   raios:    { nome: 'Raios', desb: { gemas: 30 }, svg: c2 => Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, b = a + Math.PI / 10, R = 40;
-    return `<polygon points="34.5,23 ${(34.5 + R * Math.cos(a)).toFixed(1)},${(23 + R * Math.sin(a)).toFixed(1)} ${(34.5 + R * Math.cos(b)).toFixed(1)},${(23 + R * Math.sin(b)).toFixed(1)}" fill="${c2}"/>`; }).join('') },
+    return `<polygon points="23,15 ${(23 + R * Math.cos(a)).toFixed(1)},${(15 + R * Math.sin(a)).toFixed(1)} ${(23 + R * Math.cos(b)).toFixed(1)},${(15 + R * Math.sin(b)).toFixed(1)}" fill="${c2}"/>`; }).join('') },
 };
+// Bordas: traço por cima do contorno do pano (metade fica para fora e é cortada, por isso a largura conta a dobrar)
 const BORDAS_BANDEIRA = {
   nenhuma:    { nome: 'Sem borda', desb: null, svg: () => '' },
-  simples:    { nome: 'Simples', desb: null, svg: d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.6"/>` },
-  dupla:      { nome: 'Dupla dourada', desb: { conq: 'km25' }, svg: d => `<path d="${d}" fill="none" stroke="#e3b23c" stroke-width="5.5"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.6"/>` },
-  pontilhada: { nome: 'Rendada', desb: { gemas: 10 }, svg: d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="1.6 2.2"/>` },
-  franjas:    { nome: 'Franjas de ouro', desb: { conq: 'recon200' }, svg: d => `<path d="${d}" fill="none" stroke="#e3b23c" stroke-width="3"/>`, fora: () =>
-    Array.from({ length: 10 }, (_, i) => `<path d="M58 ${9.5 + i * 3} l3.2 .6" stroke="#e3b23c" stroke-width="1.3" stroke-linecap="round"/>`).join('') },
-  fogo:       { nome: 'Chamas', desb: { conq: 'nivel15' }, svg: d => `<path d="${d}" fill="none" stroke="#e8590c" stroke-width="6"/><path d="${d}" fill="none" stroke="#ffd43b" stroke-width="2.4" stroke-dasharray="3 2.5"/>` },
-  gelo:       { nome: 'Gelo', desb: { gemas: 25 }, svg: d => `<path d="${d}" fill="none" stroke="#a5e8ff" stroke-width="5"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 3"/>` },
+  simples:    { nome: 'Simples', desb: null, svg: d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.4"/>` },
+  dupla:      { nome: 'Dupla dourada', desb: { conq: 'km25' }, svg: d => `<path d="${d}" fill="none" stroke="#b8861b" stroke-width="6"/><path d="${d}" fill="none" stroke="#f2c94c" stroke-width="4.6"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.3"/>` },
+  pontilhada: { nome: 'Rendada', desb: { gemas: 10 }, svg: d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="4.2" stroke-dasharray="1.4 1.9"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.2"/>` },
+  franjas:    { nome: 'Franjas de ouro', desb: { conq: 'recon200' }, svg: d => `<path d="${d}" fill="none" stroke="#e3b23c" stroke-width="3"/>
+    <path d="M44 0 V34" stroke="#e3b23c" stroke-width="4.5" stroke-dasharray=".7 .8"/><path d="M42.6 0 V34" stroke="#b8861b" stroke-width=".7"/>` },
+  fogo:       { nome: 'Chamas', desb: { conq: 'nivel15' }, svg: d => `<path d="${d}" fill="none" stroke="#c92a2a" stroke-width="7"/><path d="${d}" fill="none" stroke="#f76707" stroke-width="5" stroke-dasharray="2.6 1.6"/><path d="${d}" fill="none" stroke="#ffd43b" stroke-width="2.2" stroke-dasharray="1.4 2.8"/>` },
+  bruma:      { nome: 'Bruma', desb: { conq: 'nevoa5' }, svg: d => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="9"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="4.5"/><path d="${d}" fill="none" stroke="#dfe7ee" stroke-width="1.6" stroke-dasharray="6 3"/>` },
+  arcoiris:   { nome: 'Arco-íris', desb: { bau: 'lendario' }, svg: d => ['#e03131', '#f08c00', '#fcc419', '#37b24d', '#1c7ed6', '#7048e8'].map((c, i) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${12 - i * 2}"/>`).join('') },
+  gelo:       { nome: 'Gelo', desb: { gemas: 25 }, svg: d => `<path d="${d}" fill="none" stroke="#74c0fc" stroke-width="6"/><path d="${d}" fill="none" stroke="#d0ebff" stroke-width="4"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.3" stroke-dasharray="4 2.5"/>` },
 };
 // Emblemas: desenhos numa caixa de 24×24 (cor à escolha)
 const LOGOS_BANDEIRA = {
@@ -213,6 +215,8 @@ const LOGOS_BANDEIRA = {
   peixe:    { nome: 'Peixe', desb: { gemas: 15 }, d: 'M2 12 C6 6 14 5 19 10 L23 6 L23 18 L19 14 C14 19 6 18 2 12 Z M7 10.7 A1.3 1.3 0 1 0 7.01 10.7 Z' },
   espada:   { nome: 'Espada', desb: { gemas: 20 }, d: 'M12 1 L14 4 L14 15 L18 15 L18 17 L13.5 17 L13.5 21 L15 23 L9 23 L10.5 21 L10.5 17 L6 17 L6 15 L10 15 L10 4 Z' },
   caveira:  { nome: 'Caveira', desb: { gemas: 25 }, d: 'M12 2 C6.5 2 3 6 3 10.5 C3 13.5 4.5 15.5 7 16.5 L7 20.5 L17 20.5 L17 16.5 C19.5 15.5 21 13.5 21 10.5 C21 6 17.5 2 12 2 Z M8.5 9 A2.2 2.2 0 1 0 8.51 9 Z M15.5 9 A2.2 2.2 0 1 0 15.51 9 Z M12 12.8 L13.3 15.3 L10.7 15.3 Z' },
+  bussola:  { nome: 'Bússola', desb: { conq: 'nevoa1' }, d: 'M12 1.5 A10.5 10.5 0 1 1 11.99 1.5 Z M12 4 A8 8 0 1 0 12.01 4 Z M12 5 L14.6 12 L12 19 L9.4 12 Z' },
+  fenix:    { nome: 'Fénix', desb: { bau: 'lendario' }, d: 'M12 22 C10 18 6 17 2 18 C5 15 8 14.5 10.5 15 C7 12 3.5 9 3 4 C7 7 10 9 11.5 12 C11 8 11.5 5 12 2 C12.5 5 13 8 12.5 12 C14 9 17 7 21 4 C20.5 9 17 12 13.5 15 C16 14.5 19 15 22 18 C18 17 14 18 12 22 Z' },
   cogumelo: { nome: 'Cogumelo', desb: { gemas: 20 }, d: 'M2 12 C2 6 6.5 2.5 12 2.5 C17.5 2.5 22 6 22 12 Z M9 12.8 L15 12.8 L15.6 21.5 L8.4 21.5 Z M7.5 6 A1.6 1.6 0 1 0 7.51 6 Z M15.5 5 A1.3 1.3 0 1 0 15.51 5 Z' },
 };
 const CORES_LOGO = ['#ffffff', '#f2c94c', '#1c1c1c', '#c0392b', '#2980b9', '#27ae60'];
@@ -224,6 +228,7 @@ const MASTROS_BANDEIRA = {
   dourado:  { nome: 'Dourado', desb: { conq: 'km500' }, cor: '#e3b23c', ponta: 'coroa', pontaCor: '#f2c94c' },
   cristal:  { nome: 'Cristal', desb: { conq: 'pontos1000' }, cor: '#9adff2', ponta: 'cristal', pontaCor: '#7fd8f0' },
   bambu:    { nome: 'Bambu', desb: { gemas: 15 }, cor: '#a9bb55', ponta: 'nenhuma', nos: true },
+  rubi:     { nome: 'Rubi', desb: { bau: 'raro' }, cor: '#9b1c2c', ponta: 'cristal', pontaCor: '#ff4d6d' },
   sombra:   { nome: 'Obsidiana', desb: { gemas: 30 }, cor: '#2b2b33', ponta: 'lanca', pontaCor: '#d6304a' },
 };
 const PARTES_BANDEIRA = { forma: FORMAS_BANDEIRA, padrao: PADROES_BANDEIRA, borda: BORDAS_BANDEIRA, logo: LOGOS_BANDEIRA, mastro: MASTROS_BANDEIRA };
@@ -233,32 +238,74 @@ const estandarte = () => {
   return P.estandarte;
 };
 
-function pontaMastro(M) {
-  const c = M.pontaCor;
-  return ({
-    bola: `<circle cx="9.5" cy="4.6" r="2.7" fill="${c}"/><circle cx="8.6" cy="3.8" r=".9" fill="#fff" opacity=".6"/>`,
-    lanca: `<path d="M9.5 -.5 L12.2 6.5 L6.8 6.5 Z" fill="${c}"/>`,
-    coroa: `<path d="M5.8 7 L6.2 2.3 L7.9 4.2 L9.5 1 L11.1 4.2 L12.8 2.3 L13.2 7 Z" fill="${c}" stroke="#a8780e" stroke-width=".5"/>`,
-    folha: `<path d="M9.5 -.5 C13 2.5 13 5 9.5 7.5 C6 5 6 2.5 9.5 -.5 Z" fill="${c}"/><path d="M9.5 .5 L9.5 7" stroke="#2e7d32" stroke-width=".6"/>`,
-    cristal: `<path d="M9.5 -.8 L12.4 3.3 L9.5 7.5 L6.6 3.3 Z" fill="${c}"/><path d="M9.5 -.8 L9.5 7.5 L6.6 3.3 Z" fill="#fff" opacity=".45"/>`,
+// Pontas do mastro (centro do mastro em x = 9.6), com volume (gradientes)
+function pontaMastro(M, n) {
+  if (!M.pontaCor) return '';   // bambu: sem ponta
+  const c = M.pontaCor,cla = tom(c, .55), esc = tom(c, -.35);
+  const g = `<defs><radialGradient id="pg${n}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${cla}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${esc}"/></radialGradient>
+    <linearGradient id="pl${n}" x1="0" x2="1"><stop offset="0" stop-color="${cla}"/><stop offset=".5" stop-color="${c}"/><stop offset=".51" stop-color="${esc}"/><stop offset="1" stop-color="${tom(c, -.5)}"/></linearGradient></defs>`;
+  const colar = `<rect x="7.6" y="5.6" width="4" height="1.5" rx=".6" fill="url(#pl${n})"/>`;
+  return g + ({
+    bola: `${colar}<circle cx="9.6" cy="3.2" r="2.9" fill="url(#pg${n})"/><ellipse cx="8.7" cy="2.2" rx="1" ry=".7" fill="#fff" opacity=".75"/>`,
+    lanca: `${colar}<path d="M9.6 -2.6 L12.2 3.6 L9.6 5.8 L7 3.6 Z" fill="url(#pl${n})"/><path d="M9.6 -2.6 L9.6 5.8" stroke="${esc}" stroke-width=".25"/>`,
+    coroa: `${colar}<path d="M6 5.8 L6.3 .8 L8 2.7 L9.6 -.6 L11.2 2.7 L12.9 .8 L13.2 5.8 Z" fill="url(#pl${n})" stroke="${tom(c, -.5)}" stroke-width=".35" stroke-linejoin="round"/>
+      <circle cx="9.6" cy="3.9" r=".8" fill="#d6304a"/><circle cx="6.3" cy=".8" r=".5" fill="${cla}"/><circle cx="9.6" cy="-.6" r=".55" fill="${cla}"/><circle cx="12.9" cy=".8" r=".5" fill="${cla}"/>`,
+    folha: `${colar}<path d="M9.6 -2.8 C13.4 .4 13.4 3.2 9.6 5.8 Z" fill="${esc}"/><path d="M9.6 -2.8 C5.8 .4 5.8 3.2 9.6 5.8 Z" fill="${c}"/><path d="M9.6 -2 V5.6 M9.6 .8 L7.8 -.4 M9.6 2.6 L11.4 1.4" stroke="${tom(c, -.55)}" stroke-width=".3" fill="none"/>`,
+    cristal: `${colar}<path d="M9.6 -3 L12.5 1.6 L9.6 5.9 Z" fill="${esc}"/><path d="M9.6 -3 L6.7 1.6 L9.6 5.9 Z" fill="${cla}"/><path d="M9.6 -3 L11 1.6 L9.6 5.9 L8.2 1.6 Z" fill="${c}"/><circle cx="8.4" cy=".4" r=".45" fill="#fff"/>`,
   })[M.ponta] || '';
 }
-// A bandeira em SVG. op.mini = só o pano (para os POIs) · op.so = mostrar só esta parte numa opção
+// Ondulação do pano: quanto desce cada ponto (x de 0 a PANO_L). Junto ao mastro não mexe; na ponta ondula mais e cai um pouco.
+const ondaPano = x => { const t = x / PANO_L; return 3.1 * Math.sin(2 * Math.PI * 1.1 * t + .5) * (.1 + .9 * t) - 3.1 * Math.sin(.5) * .1 + 1.8 * t ** 1.6; };
+// A bandeira em SVG. op.mini = só o pano (para os POIs)
+// Desenha-se o pano direito (padrão, emblema com relevo, borda, textura do tecido, luz e sombra das pregas)
+// e depois corta-se em fatias verticais, cada uma inclinada pela onda: tudo ondula junto.
 function svgBandeira(E, op = {}) {
   const F = FORMAS_BANDEIRA[E.forma] || FORMAS_BANDEIRA.retangular, Pd = PADROES_BANDEIRA[E.padrao] || PADROES_BANDEIRA.liso,
     B = BORDAS_BANDEIRA[E.borda] || BORDAS_BANDEIRA.nenhuma, Lg = LOGOS_BANDEIRA[E.logo] || LOGOS_BANDEIRA.nenhum,
     M = MASTROS_BANDEIRA[E.mastro] || MASTROS_BANDEIRA.madeira, n = ++svgN;
-  const vb = op.mini ? '9 4 53 39' : '0 -2 64 66';
-  let s = `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-    <defs><clipPath id="bC${n}"><path d="${F.d}"/></clipPath>
-    <linearGradient id="bL${n}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#000" stop-opacity=".1"/><stop offset=".8" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>`;
-  if (!op.mini) s += `<rect x="8" y="5" width="3" height="58" rx="1.5" fill="${M.cor}"/><rect x="8.4" y="5" width=".9" height="58" fill="#fff" opacity=".3"/>` +
-    (M.nos ? [18, 30, 42, 54].map(y => `<rect x="7.6" y="${y}" width="3.8" height="1.3" rx=".6" fill="${tom(M.cor, -.3)}"/>`).join('') : '') + pontaMastro(M);
-  s += `<g clip-path="url(#bC${n})"><rect x="0" y="0" width="64" height="48" fill="${E.c1}"/>${Pd.svg(E.c2)}`;
-  if (Lg.d) { const [cx, cy] = F.centro, t = 18 / 24;
-    s += `<path d="${Lg.d}" fill="${E.corLogo}" fill-rule="evenodd" transform="translate(${cx - 12 * t} ${cy - 12 * t}) scale(${t})" stroke="#000" stroke-opacity=".25" stroke-width="1.2" paint-order="stroke"/>`; }
-  s += `<rect x="0" y="0" width="64" height="48" fill="url(#bL${n})"/>${B.svg(F.d)}</g>${B.fora && E.forma === 'retangular' ? B.fora() : ''}</svg>`;
-  return s;
+  const X0 = 11.2, Y0 = 7, K = op.mini ? 10 : 18, w = PANO_L / K;
+  // luz e sombra das pregas: onde o pano sobe fica claro, onde desce fica escuro
+  const paragens = Array.from({ length: 25 }, (_, i) => {
+    const x = PANO_L * i / 24, s = (ondaPano(Math.min(PANO_L, x + .5)) - ondaPano(Math.max(0, x - .5))) / 1;
+    return s < 0 ? `<stop offset="${(i / 24).toFixed(3)}" stop-color="#fff" stop-opacity="${Math.min(.3, -s * .55).toFixed(3)}"/>`
+      : `<stop offset="${(i / 24).toFixed(3)}" stop-color="#000" stop-opacity="${Math.min(.38, s * .6).toFixed(3)}"/>`;
+  }).join('');
+  let s = `<svg viewBox="${op.mini ? '9.6 2.5 49 39' : '0 -3.5 64 67'}" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+    <defs>
+      <clipPath id="fc${n}"><path d="${F.d}"/></clipPath>
+      <linearGradient id="fs${n}" gradientUnits="userSpaceOnUse" x1="0" x2="${PANO_L}" y1="0" y2="0">${paragens}</linearGradient>
+      <linearGradient id="fv${n}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+      ${op.mini ? '' : `<pattern id="ft${n}" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 1.2 L1.2 0" stroke="#000" stroke-opacity=".045" stroke-width=".25"/></pattern>`}
+      <pattern id="fp${n}" patternUnits="userSpaceOnUse" x="-2" y="-3.5" width="${PANO_L + 4}" height="40" viewBox="-2 -3.5 ${PANO_L + 4} 40"><g clip-path="url(#fc${n})">
+        <rect x="-2" y="-3" width="${PANO_L + 4}" height="40" fill="${E.c1}"/>${Pd.svg(E.c2)}`;
+  if (Lg.d) {
+    const [cx, cy] = F.centro, t = 18 / 24, tr = (dx, dy) => `transform="translate(${(cx - 12 * t + dx).toFixed(2)} ${(cy - 12 * t + dy).toFixed(2)}) scale(${t})"`;
+    s += `<path d="${Lg.d}" fill="#fff" fill-opacity=".22" fill-rule="evenodd" ${tr(-.22, -.22)}/>
+      <path d="${Lg.d}" fill="#000" fill-opacity=".38" fill-rule="evenodd" ${tr(.55, .65)}/>
+      <path d="${Lg.d}" fill="${E.corLogo}" fill-rule="evenodd" ${tr(0, 0)}/>`;
+  }
+  s += `${op.mini ? '' : `<rect x="-2" y="-3" width="${PANO_L + 4}" height="40" fill="url(#ft${n})"/>`}${B.svg(F.d)}
+        <rect x="-2" y="-3" width="${PANO_L + 4}" height="40" fill="url(#fs${n})"/><rect x="-2" y="0" width="${PANO_L + 4}" height="34" fill="url(#fv${n})"/>
+        <rect x="0" y="-3" width="2.2" height="40" fill="#000" opacity=".22"/><rect x="2.2" y="-3" width=".5" height="40" fill="#fff" opacity=".18"/>
+        <path d="${F.d}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".9"/>
+      </g></pattern>`;
+  if (!op.mini) {
+    const esc = tom(M.cor, -.45), cla = tom(M.cor, .45);
+    s += `<linearGradient id="mg${n}" x1="0" x2="1"><stop offset="0" stop-color="${esc}"/><stop offset=".3" stop-color="${cla}"/><stop offset=".55" stop-color="${M.cor}"/><stop offset="1" stop-color="${tom(M.cor, -.6)}"/></linearGradient>`;
+  }
+  s += '</defs>';
+  if (!op.mini) s += `<ellipse cx="10.5" cy="63" rx="4.5" ry="1" fill="#000" opacity=".25"/>
+    <rect x="8" y="4" width="3.2" height="59" rx="1.6" fill="url(#mg${n})"/>` +
+    (M.nos ? [16, 28, 40, 52].map(y => `<rect x="7.6" y="${y}" width="4" height="1.4" rx=".7" fill="${tom(M.cor, -.35)}"/><rect x="7.9" y="${y}" width="1.2" height=".5" fill="#fff" opacity=".35"/>`).join('') : '') + pontaMastro(M, n);
+  // as fatias do pano, cada uma inclinada pela onda (as pontas encaixam umas nas outras)
+  for (let k = 0; k < K; k++) {
+    const x0 = k * w, y0 = ondaPano(x0), y1 = ondaPano(x0 + w), ang = Math.atan2(y1 - y0, w) * 180 / Math.PI;
+    // cada fatia é um retângulo pintado com o pano (um "pattern"): assim as fatias encaixam sem riscas entre elas
+    s += `<g transform="translate(${(X0 + x0).toFixed(3)} ${(Y0 + y0).toFixed(3)}) skewY(${ang.toFixed(3)}) translate(${(-x0).toFixed(3)} 0)"><rect x="${x0.toFixed(3)}" y="-3.5" width="${(w + .3).toFixed(3)}" height="40" fill="url(#fp${n})"/></g>`;
+  }
+  if (!op.mini) s += `<ellipse cx="9.6" cy="${Y0 + 1.2}" rx="2.3" ry=".9" fill="none" stroke="#3a3a3a" stroke-width=".6"/>
+    <ellipse cx="9.6" cy="${Y0 + (E.forma === 'escudo' ? 30 : PANO_A - 1.2)}" rx="2.3" ry=".9" fill="none" stroke="#3a3a3a" stroke-width=".6"/>`;
+  return s + '</svg>';
 }
 
 // Está livre? (grátis, conquista feita, ou comprada com 💎)
@@ -267,7 +314,7 @@ function parteLivre(cat, id) {
   if (!it) return false;
   const d = cat === 'avatar' ? (it.gemas ? { gemas: it.gemas } : null) : it.desb;
   if (!d) return true;
-  if (d.gemas) return (P.compras || []).includes(cat + ':' + id);
+  if (d.gemas || d.bau) return (P.compras || []).includes(cat + ':' + id);   // compradas com 💎 ou saídas de um baú 🧰
   if (d.facao && P.facao !== d.facao) return false;
   return !!(P.conquistas || {})[d.conq];
 }
@@ -275,6 +322,7 @@ function textoDesbloqueio(cat, id) {
   const it = (cat === 'avatar' ? AVATARES_DEF : PARTES_BANDEIRA[cat])[id], d = cat === 'avatar' ? { gemas: it.gemas } : it.desb;
   if (!d) return '';
   if (d.gemas) return `💎 ${d.gemas}`;
+  if (d.bau) return `🧰 só em baús ${BAUS_TRILHO.raridades[d.bau].nome.toLowerCase()}s`;
   const c = CONQUISTAS.find(x => x.id === d.conq);
   return `🔒 ${c ? c.nome : d.conq}${d.facao ? ' · ' + FACOES[d.facao].nome : ''}`;
 }
@@ -287,6 +335,11 @@ const CONQUISTAS = [
   { id: 'km25',      icone: '🥾', nome: 'Andarilho',          texto: 'Andar 25 km',                     v: s => s.km,      alvo: 25,   gemas: 10 },
   { id: 'km100',     icone: '🗺️', nome: 'Explorador',         texto: 'Andar 100 km',                    v: s => s.km,      alvo: 100,  gemas: 20 },
   { id: 'km500',     icone: '🌍', nome: 'Peregrino',          texto: 'Andar 500 km',                    v: s => s.km,      alvo: 500,  gemas: 50 },
+  { id: 'nevoa1',    icone: '🌫️', nome: 'Desbravador',        texto: 'Descobrir 1 km² do mapa',          v: s => s.descoberto, alvo: 1,   gemas: 5 },
+  { id: 'nevoa5',    icone: '🗺️', nome: 'Desbravador II',     texto: 'Descobrir 5 km² do mapa',          v: s => s.descoberto, alvo: 5,   gemas: 10 },
+  { id: 'nevoa25',   icone: '🧭', nome: 'Desbravador III',    texto: 'Descobrir 25 km² do mapa',         v: s => s.descoberto, alvo: 25,  gemas: 25 },
+  { id: 'nevoa100',  icone: '🌄', nome: 'Senhor da névoa',    texto: 'Descobrir 100 km² do mapa',        v: s => s.descoberto, alvo: 100, gemas: 50 },
+  { id: 'vigia',     icone: '👁️', nome: 'Vigia',              texto: 'Ter 2 km² sem névoa ao mesmo tempo (vistos nas últimas 24 h)', v: s => s.visivel, alvo: 2, gemas: 10 },
   { id: 'recon10',   icone: '🔍', nome: 'Curioso',            texto: 'Fazer 10 reconhecimentos',        v: s => s.recon,   alvo: 10,   gemas: 5 },
   { id: 'recon50',   icone: '🧭', nome: 'Batedor',            texto: 'Fazer 50 reconhecimentos',        v: s => s.recon,   alvo: 50,   gemas: 10 },
   { id: 'recon200',  icone: '📜', nome: 'Cartógrafo',         texto: 'Fazer 200 reconhecimentos',       v: s => s.recon,   alvo: 200,  gemas: 25 },
@@ -311,7 +364,7 @@ function estatisticas() {
   for (const e of Object.values(P.pois)) { if (e.recon) recon++; if (e.dono) donos++; }
   P.maxAnexados = Math.max(P.maxAnexados || 0, donos);
   return { km: (P.distancia - (P.distanciaCarro || 0)) / 1000, recon, anexados: P.maxAnexados, casa: P.niv.casa > 0 ? 1 : 0, bandeira: P.niv.bandeira ? 1 : 0,
-    nivel: nivel(), facao: P.facao ? 1 : 0, cla: P.cla && P.cla.tipo ? 1 : 0, pontos: P.pontos || 0 };
+    nivel: nivel(), facao: P.facao ? 1 : 0, cla: P.cla && P.cla.tipo ? 1 : 0, pontos: P.pontos || 0, ...areasNevoa() };
 }
 // Vê se há conquistas novas (no máximo de 5 em 5 s)
 let conqUltima = 0;
@@ -344,6 +397,7 @@ function escolherParte(cat, id) {
   if (parteLivre(cat, id)) { E[cat] = id; redesenharBandeira(); return abrirEstandarte(); }
   const it = PARTES_BANDEIRA[cat][id];
   if (it.desb.gemas) return comprar(cat + ':' + id, it.desb.gemas, `${NOMES_PARTE[cat].toLowerCase()} «${it.nome}»`, () => { E[cat] = id; redesenharBandeira(); abrirEstandarte(); }, abrirEstandarte);
+  if (it.desb.bau) return aviso(`🧰 ${it.nome}: só sai em baús ${BAUS_TRILHO.raridades[it.desb.bau].nome.toLowerCase()}s do trilho`, true);
   aviso(`🔒 ${it.nome}: desbloqueia-se com a conquista «${textoDesbloqueio(cat, id).replace('🔒 ', '')}»`, true);
 }
 // Depois de mudar a bandeira: casa, jogador e os POIs teus no mapa
@@ -357,7 +411,7 @@ function grelhaPartes(cat) {
   return `<label class="titulo">${NOMES_PARTE[cat]}</label><div class="grelha grelhaB">` + Object.entries(l).map(([id, it]) => {
     const livre = parteLivre(cat, id), ativa = E[cat] === id;
     const prev = svgBandeira({ ...E, [cat]: id }, { mini: cat !== 'mastro' });
-    return btn(`${prev}${livre ? '' : `<span class="preco">${it.desb.gemas ? '💎' + it.desb.gemas : '🔒'}</span>`}`, () => escolherParte(cat, id), true,
+    return btn(`${prev}${livre ? '' : `<span class="preco">${it.desb.gemas ? '💎' + it.desb.gemas : it.desb.bau ? '🧰' : '🔒'}</span>`}`, () => escolherParte(cat, id), true,
       `opcao opB${ativa ? ' ativa' : ''}${livre ? '' : ' bloq'}" title="${it.nome}${livre ? '' : ' · ' + textoDesbloqueio(cat, id)}`);
   }).join('') + '</div>';
 }
