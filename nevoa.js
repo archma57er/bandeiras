@@ -36,9 +36,11 @@ function revelar(lat, lng, raio, h = horaJogo()) {
   }
   if (mudou) nevoaMudou();
 }
+// 🍃 Bosque sagrado do clã: a névoa limpa mais à volta de quem anda a pé
+const raioPeNevoa = () => NEVOA.raioPe * (1 + ((typeof bonus === 'function' && P) ? (bonus().nevoaRaio || 0) : 0));
 // Ao longo de um troço andado
 function revelarCaminho(de, para, carro, h) {
-  const d = L.latLng(de).distanceTo(para), n = Math.max(1, Math.ceil(d / 40)), r = carro ? NEVOA.raioCarro : NEVOA.raioPe;
+  const d = L.latLng(de).distanceTo(para), n = Math.max(1, Math.ceil(d / 40)), r = carro ? NEVOA.raioCarro : raioPeNevoa();
   for (let s = 0; s <= n; s++) { const t = s / n; revelar(de.lat + (para.lat - de.lat) * t, de.lng + (para.lng - de.lng) * t, r, h); }
 }
 // Casa e torres: sempre limpas (de hora a hora) · onde estás agora: sempre
@@ -46,7 +48,7 @@ let nevoaHoraTerr = -1;
 function revelarSempre() {
   const h = horaJogo();
   if (h !== nevoaHoraTerr) { nevoaHoraTerr = h; for (const c of circulosTerritorio()) revelar(c.lat, c.lng, c.raio, h); }
-  if (posAtual) revelar(posAtual.lat, posAtual.lng, carroAgora ? NEVOA.raioCarro : NEVOA.raioPe, h);
+  if (posAtual) revelar(posAtual.lat, posAtual.lng, carroAgora ? NEVOA.raioCarro : raioPeNevoa(), h);
 }
 // Jogos que já existiam: o percurso guardado e os POIs reconhecidos/anexados contam como descobertos (há 10 dias)
 function semearNevoa() {
@@ -75,8 +77,9 @@ function cienciaNevoa() {
   P.nevoaOntem = km2; P.nevoaResto = (P.nevoaResto || 0) + km2;
   const n = Math.floor(P.nevoaResto / NEVOA.km2Por);
   if (n) {
-    P.nevoaResto -= n * NEVOA.km2Por; ganhar({ ciencia: n * NEVOA.cienciaPor }, 'névoa');
-    setTimeout(() => aviso(`🌫️ ${fmtKm2(km2)} sem névoa ontem · +${n * NEVOA.cienciaPor} 🔬`), 200);
+    const cien = n * (NEVOA.cienciaPor + (bonus().cienciaNevoaExtra || 0));   // 🍃 bosque sagrado: +1 por cada 2 km²
+    P.nevoaResto -= n * NEVOA.km2Por; ganhar({ ciencia: cien }, 'névoa');
+    setTimeout(() => aviso(`🌫️ ${fmtKm2(km2)} sem névoa ontem · +${cien} 🔬`), 200);
   }
 }
 const fmtKm2 = v => (v < 10 ? v.toFixed(2) : v.toFixed(1)).replace('.', ',') + ' km²';

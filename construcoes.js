@@ -282,7 +282,7 @@ const CONSTRUCOES = {
   // 🎪 Feira do clã: só clãs de Gnomos, a partir de 1000 pontos do clã. Fica no território; os outros clãs
   // vêm cá comprar e vender e o clã ganha ouro com isso. Só faz sentido com multijogador.
   feiraCla: {
-    nome: 'Feira do clã', icone: '🎪', tipo: 'especial', precisaCla: 'gnomos', pontosCla: 1000, soMultijogador: true,
+    nome: 'Feira do clã', icone: '🎪', tipo: 'especial', doCla: true,   // construção do CLÃ (fase 2): não aparece nas construções da casa precisaCla: 'gnomos', pontosCla: 1000, soMultijogador: true,
     descricao: 'Só clãs de Gnomos, com 1000 pontos do clã. Uma feira no teu território que os outros clãs visitam para comprar e vender; o teu clã ganha ouro com o comércio. Chega com o multijogador.',
     niveis: [{ nivelCasa: 1, custo: { ouro: 500, madeira: 40, pedra: 20 }, horas: 24 }],
   },
