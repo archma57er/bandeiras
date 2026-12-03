@@ -276,6 +276,7 @@
     <button data-h="24">+1 dia</button>
   </div>
   <div class="botoes">
+    <button class="redondo escondido" id="btnCla" title="O teu clã">🏰</button>
     <button class="redondo" id="btnCasa" title="Casa e construções">🏠</button>
     <button class="redondo" id="btnCiencia" title="Ciência">🔬</button>
     <button class="redondo escondido" id="btnEsc" title="Esconderijos">🍂</button>
@@ -1805,6 +1806,7 @@ $('btnCiencia').onclick = () => abrir('ciencia');
 $('btnEsc').onclick = () => abrir('esconderijo');
 $('btnPerfil').onclick = () => abrir('perfil');
 $('btnBaus').onclick = () => abrir('baus');
+$('btnCla').onclick = () => abrir('cla');   // 🏰 só aparece a quem está num clã online
 $('btnBandeira').onclick = () => abrirEstandarte();
 $('btnCentrar').onclick = () => marcador && mapa.setView(marcador.getLatLng(), Math.max(mapa.getZoom(), 16));
 

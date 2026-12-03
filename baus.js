@@ -170,6 +170,9 @@ function verBausTrilho() {
     } else perto = Math.min(perto, d);
   }
   if (perto <= BAUS_TRILHO.raioPressentir) dica = `✨ Há um baú escondido a menos de ${BAUS_TRILHO.raioPressentir} m · procura-o`;
+  // 🗺️ dentro da zona do mapa do tesouro: pistas de frio/quente até ao baú verdadeiro
+  const bm = bauDoMapa();
+  if (bm && posAtual.distanceTo([P.mapaTesouro.lat, P.mapaTesouro.lng]) <= P.mapaTesouro.raio + 100) dica = pistaTesouro(posAtual.distanceTo([bm.lat, bm.lng]));
   // missões: concluídas abrem o baú; fora de prazo perdem-se
   if (Date.now() - ultimaVerMissoes > 3000) {
     ultimaVerMissoes = Date.now();
@@ -216,7 +219,7 @@ function desenharBausTrilho() {
   if (M && !T.usados[M.id] && !T.achados[M.id]) camadas.push(
     L.circle([M.lat, M.lng], { radius: M.raio, color: '#c9a227', weight: 3, dashArray: '8 8', fillColor: '#f2c94c', fillOpacity: .12, interactive: false }),
     L.marker([M.lat, M.lng], { zIndexOffset: 400, icon: L.divIcon({ className: 'pinBau', iconSize: [40, 40], iconAnchor: [20, 20],
-      html: `<div class="bau mapaT">🗺️</div><div class="etiqueta" style="top:40px">Tesouro · ${BAUS_TRILHO.raridades[M.raridade].nome.toLowerCase()}</div>` }) })
+      html: `<div class="bau mapaT">🗺️</div><div class="etiqueta" style="top:40px">Zona do tesouro · ${BAUS_TRILHO.raridades[M.raridade].nome.toLowerCase()}</div>` }) })
       .on('click', ev => { L.DomEvent.stopPropagation(ev); abrir('baus'); }));
   // ✨ mapa especial: os 2 baús no sítio exato (meio transparentes até os descobrires a menos de 40 m)
   for (const b of bausEspeciais()) camadas.push(L.marker([b.lat, b.lng], { zIndexOffset: 450, opacity: .8,
@@ -264,6 +267,17 @@ const bausEspeciais = () => {
   if (!E || E.semana !== T.semana) return [];
   return bausDoDia(E.concelho, E.semana).filter(b => E.ids.includes(b.id) && !T.usados[b.id] && !T.achados[b.id]);
 };
+// O baú verdadeiro do mapa do tesouro (enquanto não foi achado nem usado)
+function bauDoMapa() {
+  const M = P.mapaTesouro, T = trilho();
+  if (!M || T.usados[M.id] || T.achados[M.id]) return null;
+  return bausDoDia(M.concelho, M.semana).find(b => b.id === M.id) || null;
+}
+// Pistas: quanto mais perto, mais quente
+const pistaTesouro = d => d <= 80 ? `🔥🔥 Muito quente! O baú do tesouro está mesmo aqui perto (a ${BAUS_TRILHO.raioDescobrir} m descobres-o)`
+  : d <= 200 ? '🔥 Quente · o baú do tesouro está perto'
+  : d <= 400 ? '🌤️ Morno · estás na zona do tesouro, procura à volta'
+  : '❄️ Frio · o baú do tesouro está longe daqui, noutro canto da zona';
 function verMapaTesouro() {
   const M = P.mapaTesouro; if (!M) return;
   fechar(); mapa.setView([M.lat, M.lng], 15);
@@ -328,7 +342,9 @@ function renderBaus() {
   const M = P.mapaTesouro, T = trilho();
   if (M && !T.usados[M.id]) h += `<div class="seccao">🗺️ Mapa do tesouro</div>
     <div class="linhaItem"><span class="miniBau">${svgBau(M.raridade)}</span><span class="t">Baú ${BAUS_TRILHO.raridades[M.raridade].nome.toLowerCase()} em ${esc(M.concelho)}
-      <small>Está algures dentro do círculo tracejado (${M.raio} m) · vale até à próxima sexta-feira${posAtual ? ` · a ${fmtDist(posAtual.distanceTo([M.lat, M.lng]))} de ti` : ''}</small></span>${btn('Ver no mapa', verMapaTesouro, true, 'ok')}</div>`;
+      <small>O baú está escondido algures dentro do círculo tracejado (${M.raio} m), não no 🗺️ do meio · vale até à próxima sexta-feira<br>${!posAtual ? '' : posAtual.distanceTo([M.lat, M.lng]) <= M.raio + 100 && bauDoMapa()
+        ? `Estás na zona! ${pistaTesouro(posAtual.distanceTo([bauDoMapa().lat, bauDoMapa().lng]))} (a pista aparece na barra de cima enquanto andas).`
+        : `A zona fica a ${fmtDist(Math.max(0, posAtual.distanceTo([M.lat, M.lng]) - M.raio))} de ti.`}</small></span>${btn('Ver no mapa', verMapaTesouro, true, 'ok')}</div>`;
   else if (!M) h += `<div class="nota">🗺️ O baú diário de sexta-feira traz um mapa do tesouro com a zona de um baú, num concelho ao calhas.</div>`;
   $('fCorpo').innerHTML = h + htmlBausTrilho();
 }

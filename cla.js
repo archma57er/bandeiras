@@ -40,7 +40,7 @@ async function redeCarregarCla() {
       RC.doadoSemana = {}; for (const m of doa.data || []) for (const [r, v] of Object.entries(m.recursos || {})) RC.doadoSemana[r] = (RC.doadoSemana[r] || 0) + v;
       sincronizarClaLocal(RC.cla, eu);
     }
-    RC.carregado = true; desenharMapaCla();
+    RC.carregado = true; desenharMapaCla(); atualizarBotaoCla();
     if (RC.cla) redeClaSemana();   // 📅 fase 3: semanas, quota e entregas
     if (aberto === 'cla') renderCla();
   } catch (e) { console.warn('cla', e); }
@@ -563,3 +563,5 @@ function htmlQuotaCla() {
     ${souConselho() && dia >= 25 && !feito ? `<div class="acoes">${btn(votei ? '✅ Já votaste' : '🗳️ Votar a favor', votarDistribuicao, !votei, 'ok')}</div>` : ''}</div>`;
   return h;
 }
+// 🏰 Botão do clã no topo da coluna: só para quem está num clã online
+function atualizarBotaoCla() { const b = $('btnCla'); if (b) b.classList.toggle('escondido', !(ONLINE && RC.cla)); }
